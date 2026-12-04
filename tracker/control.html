@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slime Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1c1424; --bg2: #241a30; --card: #2b2039; --card2: #33264a; --line: #3d2f55;
+    --accent: #c9a7ff; --accent2: #9a6cf0; --peach: #ffb4a2; --mint: #8fe3c2; --text: #f7eefc; --muted: #b8a6cf; --warn: #ffd27a; --bad: #ff8fa3;
+    --r: 18px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--text); font: 15px/1.5 "Nunito", "Segoe UI", system-ui, sans-serif;
+         background: radial-gradient(1200px 600px at 10% -10%, #3a2552 0%, transparent 60%), radial-gradient(900px 500px at 110% 10%, #3b2236 0%, transparent 55%), var(--bg); min-height: 100vh; }
+  header { display: flex; align-items: center; gap: 10px; padding: 14px 22px; flex-wrap: wrap; position: sticky; top: 0; z-index: 5;
+           background: rgba(28, 20, 36, .85); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .logo { font-weight: 800; font-size: 20px; letter-spacing: .2px; }
+  .logo span { color: var(--accent); }
+  .pill { font-size: 12.5px; padding: 4px 11px; border-radius: 99px; background: var(--card); color: var(--muted); white-space: nowrap; }
+  .pill.ok { color: var(--mint); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+  .grow { flex: 1; }
+  .btn { background: var(--card2); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px;
+         font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; transition: background .15s, transform .08s; }
+  .btn:hover { background: #3e2e58; } .btn:active { transform: scale(.97); }
+  .btn.primary { background: linear-gradient(135deg, var(--accent2), #c46cf0); border-color: transparent; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 22px; padding: 20px 22px; align-items: start; max-width: 1500px; margin: 0 auto; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } .side { position: static !important; } }
+  nav { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; background: var(--bg2); padding: 6px; border-radius: 16px; border: 1px solid var(--line); }
+  nav button { flex: 1; min-width: 92px; background: transparent; border: 0; color: var(--muted); padding: 9px 10px; border-radius: 12px;
+               font: inherit; font-weight: 700; cursor: pointer; }
+  nav button.on { background: var(--card2); color: var(--text); box-shadow: 0 2px 10px #0004; }
+  .page { display: none; } .page.on { display: block; animation: fade .2s; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 6px 24px #0003; }
+  .card h2 { font-size: 16px; margin: 0 0 4px; font-weight: 800; }
+  .card .sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .cats button { background: var(--card); border: 2px solid var(--line); color: var(--text); border-radius: 14px; padding: 9px 8px; font: inherit;
+                 font-weight: 800; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 1px; }
+  .cats button:hover { background: var(--card2); }
+  .cats button.on { border-color: var(--accent); background: #45326a; }
+  .cats button small { color: var(--muted); font-weight: 600; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cpanel { display: none; } .cpanel.on { display: block; animation: fade .2s; }
+  details.card > summary { list-style: none; cursor: pointer; font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::after { content: "▾"; margin-left: auto; color: var(--muted); transition: transform .15s; }
+  details.card[open] > summary::after { transform: rotate(180deg); }
+  details.card[open] > summary { margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 9px; }
+  .grid.big { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
+  .tile { background: var(--card2); border: 2px solid transparent; border-radius: 14px; padding: 11px 6px 9px; cursor: pointer;
+          color: var(--text); font: inherit; text-align: center; transition: background .15s, border-color .15s, transform .08s; }
+  .tile:hover { background: #3e2e58; } .tile:active { transform: scale(.96); }
+  .tile.on { border-color: var(--accent); background: #45326a; }
+  .tile .ic { font-size: 26px; display: block; line-height: 1.2; }
+  .tile .lb { font-size: 13px; display: block; margin-top: 3px; font-weight: 700; }
+  .tile .x { font-size: 11px; color: var(--muted); display: block; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .sw { width: 28px; height: 28px; border-radius: 50%; display: inline-block; border: 2px solid #0005; cursor: pointer; vertical-align: middle; }
+  .toggle { display: inline-flex; align-items: center; gap: 10px; background: var(--card2); border-radius: 12px; padding: 9px 13px; cursor: pointer; user-select: none; font-weight: 700; }
+  .toggle .knob { width: 36px; height: 21px; border-radius: 99px; background: #54446e; position: relative; transition: background .15s; flex: none; }
+  .toggle .knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .toggle.on .knob { background: var(--accent2); } .toggle.on .knob::after { left: 18px; }
+  .seg { display: inline-flex; background: var(--card2); border-radius: 12px; padding: 3px; flex-wrap: wrap; }
+  .seg button { background: transparent; border: 0; color: var(--muted); padding: 7px 12px; border-radius: 9px; font: inherit; font-weight: 700; cursor: pointer; }
+  .seg button.on { background: var(--accent2); color: #fff; }
+  input[type=range] { width: 210px; accent-color: var(--accent); }
+  input[type=color] { width: 44px; height: 34px; border: 0; background: none; cursor: pointer; }
+  input[type=text], select { background: var(--card2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; font: inherit; }
+  .small { font-size: 12.5px; color: var(--muted); }
+  label.lab { font-size: 13px; color: var(--muted); min-width: 120px; }
+  .side { position: sticky; top: 80px; }
+  .stage { aspect-ratio: 1080 / 860; border-radius: 22px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 10px 40px #0005; }
+  .stage.wide { aspect-ratio: 16 / 9; }
+  .stage iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .stage.cozy { background: radial-gradient(circle at 50% 70%, #4a3566, #241a30 70%); }
+  .stage.dark { background: #0e0a18; } .stage.light { background: #f4ecf8; } .stage.green { background: #00ff00; }
+  .stage.checker { background: repeating-conic-gradient(#2b2340 0 25%, #1c162b 0 50%) 0 0 / 28px 28px; }
+  .stage.game { background: linear-gradient(160deg, #3b6ea5, #6db37a 60%, #2f5d3a); }
+  .checks .check { display: flex; align-items: center; gap: 10px; padding: 7px 4px; font-size: 14px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--bad); flex: none; box-shadow: 0 0 8px currentColor; }
+  .dot.ok { background: var(--mint); }
+  .meters { display: grid; gap: 6px; }
+  .meter { display: grid; grid-template-columns: 30px 112px 1fr 110px 84px 56px; align-items: center; gap: 10px; background: var(--card2);
+           border-radius: 12px; padding: 7px 10px; border: 2px solid transparent; }
+  .meter.active { border-color: var(--mint); } .meter.off { opacity: .45; }
+  .meter .em { font-size: 20px; text-align: center; } .meter .nm { font-weight: 800; } .meter .how { color: var(--muted); font-size: 12.5px; }
+  .bar { height: 10px; background: #1a1328; border-radius: 99px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 99px; transition: width .2s; }
+  .bar.full i { background: linear-gradient(90deg, #4fcf9a, var(--mint)); }
+  @media (max-width: 800px) { .meter { grid-template-columns: 30px 1fr 84px 56px; } .meter .how, .meter .bar { grid-column: 2 / 5; } }
+  .teach { background: #45326a; color: var(--text); border: 1px solid var(--line); border-radius: 9px; padding: 5px 8px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  .teach.mine { border-color: var(--mint); color: var(--mint); }
+  #trainStatus { font-size: 20px; font-weight: 800; margin-top: 8px; min-height: 28px; color: var(--accent); }
+  code { background: #1a1328; padding: 2px 7px; border-radius: 6px; color: #e3d3ff; font-size: 13px; word-break: break-all; }
+  ol.steps { margin: 0; padding-left: 22px; } ol.steps li { margin-bottom: 7px; }
+  .cmdlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; font-size: 13.5px; }
+  .cmdlist b { color: var(--accent); }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--accent2); color: #fff; font-weight: 700;
+           padding: 9px 16px; border-radius: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 20; }
+  .toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🫧 Slime <span>Studio</span></div>
+  <span id="conn" class="pill">server…</span>
+  <span id="track" class="pill">camera…</span>
+  <div class="grow"></div>
+  <button class="btn" id="recal" title="Neutral face, mouth closed">🎯 Recalibrate</button>
+  <a class="btn" href="/tracker/?debug" target="_blank">🔍 Debug</a>
+</header>
+
+<main>
+<div>
+  <nav id="tabs"></nav>
+
+  <!-- HOME -->
+  <div class="page" data-page="🏠 Home">
+    <div class="card"><h2>Hi! Everything ready?</h2><p class="sub">Green means good. If something is red, the hint tells you what to do.</p>
+      <div class="checks" id="checks"></div></div>
+    <div class="card"><h2>🟣 Shape &amp; colour</h2><p class="sub">Pick the slime's body, its colour and how much it jiggles.</p>
+      <div class="row"><div class="seg" id="shapeSeg"></div><label class="lab">Slime colour</label><input type="color" id="baseColor2"><div class="row" id="baseSwatches2"></div></div>
+      <div class="row" style="margin-top:10px"><label class="lab">Eye colour</label><input type="color" id="eyeColor"><button class="btn" id="eyeColorAuto">Match slime</button><label class="lab">Jiggle</label><input type="range" id="jiggle" min="0" max="2" step="0.05"><span class="small" id="jiggleVal"></span></div></div>
+    <div class="card"><h2>🎥 Movement</h2><p class="sub">Turn the zoom off if you don't want the slime to grow when you lean closer. (Rooms: only the Gamer Den zooms.)</p><div class="row" id="moveToggles"></div></div>
+    <div class="card"><h2>Quick looks</h2><p class="sub">One click dresses the slime. More on the Looks tab.</p><div class="grid big" id="quickLooks"></div></div>
+    <div class="card"><h2>Play with the slime</h2><p class="sub">Same things chat can do.</p><div class="grid" id="quickFun"></div></div>
+  </div>
+
+  <!-- LOOKS -->
+  <div class="page" data-page="👗 Looks">
+    <div class="card"><h2>🏰 Room</h2><p class="sub">Put the slime inside a fantasy room. Chat can play with each room too (commands below).</p>
+      <div class="grid big" id="rooms"></div>
+      <div id="roomExtra" style="margin-top:12px">
+        <div class="row"><label class="lab">Window outside</label><div class="seg" id="roomTime"></div></div>
+        <div class="row" style="margin-top:10px"><label class="lab">Room things</label><div class="grid" id="roomProps" style="flex:1"></div></div>
+        <p class="small" id="roomHint" style="margin-top:8px"></p><p class="small">Chat: <code id="roomChat"></code></p>
+        <p class="small" style="margin-top:10px">⚠️ For OBS: set the slime Browser Source to <b>1920 × 1080</b>, URL <code>http://127.0.0.1:8795/tracker/?scene</code>, and stretch it over the whole screen.</p>
+      </div></div>
+    <div class="card"><h2>Characters</h2><p class="sub">Replaces the outfit (your headset stays). Tweak anything after in Customize.</p><div class="grid big" id="looks"></div></div>
+    <div class="card"><h2>Seasonal</h2><div class="grid big" id="seasonal"></div></div>
+    <div class="card"><h2>My looks</h2><p class="sub">Save how the slime looks right now and switch back any time.</p>
+      <div class="row" style="margin-bottom:12px"><button class="btn primary" id="saveLook">💾 Save current look</button></div>
+      <div class="grid big" id="myLooks"></div></div>
+  </div>
+
+  <!-- CUSTOMIZE -->
+  <div class="page" data-page="🎨 Customize">
+    <div class="cats" id="cats"></div>
+    <p class="small" style="margin:0 0 10px">Pick a part, then click a tile. The slime on the right updates straight away.</p>
+    <div class="card cpanel" data-cat="🧪 Element & colour"><h2>🧪 Element & colour</h2>
+      <div class="grid" id="elements"></div>
+      <div class="row" style="margin-top:12px"><label class="lab">Base colour</label><input type="color" id="baseColor"><div class="row" id="baseSwatches"></div></div></div>
+    <div class="card cpanel" data-cat="👀 Eyes & mouth"><h2>👀 Eyes & mouth</h2>
+      <div class="grid" id="eyeStyle"></div>
+      <div class="row" style="margin-top:12px"><label class="lab">Mouth when talking</label><div class="seg" id="mouthStyle"></div></div></div>
+    <div class="card cpanel" data-cat="🎧 Headset"><h2>🎧 Headset</h2><div class="grid" id="acc_headset"></div>
+      <div class="row" style="margin-top:12px"><label class="lab">Colour</label><input type="color" id="hsColor"><label class="lab">Lights</label><input type="color" id="hsAccent"></div></div>
+    <div class="card cpanel" data-cat="🎩 Hat"><h2>🎩 Hat</h2><div class="grid" id="acc_hat"></div>
+      <div class="row" style="margin-top:12px"><label class="lab">Hat / hood colour</label><input type="color" id="hatColor"></div></div>
+    <div class="card cpanel" data-cat="👓 Glasses"><h2>👓 Glasses</h2><div class="grid" id="acc_eyes"></div></div>
+    <div class="card cpanel" data-cat="😷 Mask"><h2>😷 Mask</h2><div class="grid" id="acc_mask"></div></div>
+    <div class="card cpanel" data-cat="🪽 Wings"><h2>🪽 Wings</h2><div class="grid" id="acc_wings"></div></div>
+    <div class="card cpanel" data-cat="🦄 Horns & halo"><h2>🦄 Horns & halo</h2><div class="grid" id="acc_horns"></div><div style="height:10px"></div><div class="grid" id="acc_halo"></div></div>
+    <div class="card cpanel" data-cat="🎀 Side piece"><h2>🎀 Side piece</h2><div class="grid" id="acc_side"></div></div>
+    <div class="card cpanel" data-cat="💇 Hair"><h2>💇 Hair</h2><div class="grid" id="acc_hair"></div>
+      <div class="row" style="margin-top:12px"><div class="seg" id="hairType"></div><input type="color" id="hairColor"><div class="row" id="hairSwatches"></div></div></div>
+    <div class="card cpanel" data-cat="☕ Drink"><h2>☕ Drink</h2><div class="grid" id="acc_held"></div>
+      <div class="row" style="margin-top:12px"><div class="seg" id="heldPlace"></div></div></div>
+    <div class="card cpanel" data-cat="⌨️ Desk & tentacles"><h2>⌨️ Desk & tentacles</h2><div class="row" id="deskToggles"></div>
+      <div class="row" style="margin-top:12px"><label class="lab">Tentacles</label><span class="seg" id="handsSeg"></span></div></div>
+  </div>
+
+  <!-- FACES -->
+  <div class="page" data-page="😊 Faces">
+    <div class="card"><h2>Teach the slime your faces</h2>
+      <p class="sub">1. <b>Teach neutral</b> with a relaxed face. 2. <b>Teach</b> an expression, wait for "Hold it!", hold your version for 2 seconds.
+        The slime copies whichever taught face you're closest to. Needs OBS (or the Test Lab) running with your camera.</p>
+      <div class="row" style="margin-bottom:10px"><label class="lab">Whose face</label><select id="profile"></select>
+        <button class="btn" id="newProfile">➕ New person</button><button class="btn" id="delProfile">🗑️ Delete person</button></div>
+      <div class="row"><button class="btn primary" id="teachNeutral">😐 Teach neutral</button><button class="btn" id="forgetAll">Forget this person's faces</button>
+        <span class="small" id="taughtCount"></span></div>
+      <div id="trainStatus"></div></div>
+    <div class="card"><h2>Live check</h2><p class="sub">Make the face and watch its bar: full and green = the slime does it. Switch off any that trigger by accident.</p>
+      <div class="row" style="margin-bottom:10px"><span id="liveExpr" class="pill">current: –</span>
+        <label class="lab" style="min-width:0">Sensitivity</label><input type="range" id="sens" min="0.6" max="1.6" step="0.05"><span id="sensVal" class="small"></span>
+        <span id="autoToggle"></span></div>
+      <div class="meters" id="meters"></div></div>
+    <div class="card"><h2>Hold an expression</h2><p class="sub">Click to hold it, again (or Auto) to let go.</p><div class="grid" id="forceExpr"></div></div>
+    <div class="card"><h2>Hand signs</h2><p class="sub">Show the sign to your webcam; the slime holds it until you lower your hand.</p>
+      <div class="row" id="gestToggle"></div><div class="row" style="margin:10px 0"><span class="pill" id="liveHands">hands: –</span></div>
+      <div class="grid" id="gestList"></div></div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="page" data-page="💬 Chat">
+    <div class="card"><h2>Let chat play with the slime</h2><p class="sub">Viewers type commands like <code>!pat</code> or <code>!hat santa</code>. Outfit changes from chat snap back after a while.</p>
+      <div class="row" id="chatToggles"></div></div>
+    <div class="card"><h2>Connect your chat</h2>
+      <p class="sub"><b>Twitch</b> works right away: type your channel name. <b>YouTube / TikTok / Kick</b>: use the free app <b>Streamer.bot</b> (below).</p>
+      <div class="row"><label class="lab">Twitch channel</label><input type="text" id="twitch" placeholder="yourchannel" style="width:220px"><button class="btn" id="saveTwitch">Connect</button></div>
+      <details style="margin-top:14px"><summary class="small" style="cursor:pointer">▸ YouTube & others with Streamer.bot</summary>
+        <ol class="steps small" style="margin-top:10px">
+          <li>Install <b>Streamer.bot</b> (free) and log in to your YouTube (and other) accounts in it.</li>
+          <li>Make an <b>Action</b> with a <b>Fetch URL</b> sub-action using this URL:<br>
+            <code>http://localhost:8795/chat?user=%user%&amp;message=%rawInput%</code></li>
+          <li>Add a <b>Trigger</b> for each platform's <b>Chat Message</b> to that action. Done: chat commands now reach the slime.</li>
+        </ol></details></div>
+    <div class="card"><h2>Rules</h2>
+      <div class="row"><label class="lab">Chat changes last</label><input type="range" id="chatDur" min="15" max="300" step="15"><span class="small" id="chatDurVal"></span></div>
+      <div class="row" style="margin-top:6px"><label class="lab">Same command every</label><input type="range" id="chatCd" min="0" max="20" step="1"><span class="small" id="chatCdVal"></span></div>
+      <div class="row" style="margin-top:6px"><label class="lab">Each viewer every</label><input type="range" id="chatUcd" min="0" max="60" step="2"><span class="small" id="chatUcdVal"></span></div></div>
+    <div class="card"><h2>Commands viewers can use</h2>
+      <div class="cmdlist">
+        <span><b>!pat !squish !stretch</b></span><span><b>!boop / !poke !spin !jump !bonk</b></span>
+        <span><b>!tomato !heart !star</b></span><span><b>!confetti !fireworks</b></span><span><b>!hearts !sparkles</b></span>
+        <span><b>!hat</b> santa / wizard / knight / hood / pumpkin / partyhat / off …</span>
+        <span><b>!glasses</b> specs / shades / visor / off …</span><span><b>!mask</b> ninja / fox / oni / bandana / off</span>
+        <span><b>!wings</b> angel / demon / fairy / bat / off</span><span><b>!horns</b> unicorn / demon / antlers / off</span>
+        <span><b>!halo</b> angel / fire / ice / … / off</span><span><b>!hair</b> fluffy / spiky / twintails / … / off</span>
+        <span><b>!eyes</b> round / anime / cat / dot / slit / mega</span><span><b>!element</b> fire / ice / water / earth / plant / …</span>
+        <span><b>!look</b> mage / knight / demonlord / angel / rogue / …</span><span><b>!slime</b> shows the commands</span>
+      </div></div>
+    <div class="card"><h2>Try it</h2><p class="sub">Pretend to be a viewer.</p>
+      <div class="row"><input type="text" id="tUser" value="viewer" style="width:120px"><input type="text" id="tMsg" value="!pat" style="width:220px">
+        <button class="btn primary" id="tSend">Send</button><span class="small" id="tRes"></span></div></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page" data-page="⚙️ Settings">
+    <div class="card"><h2>Tracking</h2><div class="row" id="setToggles"></div></div>
+    <div class="card"><h2>Microphone & mouth</h2>
+      <div class="row"><label class="lab">Mic sensitivity</label><input type="range" id="mic" min="0.4" max="2.5" step="0.05"><span id="micVal" class="small"></span></div>
+      <div class="row" style="margin-top:6px"><label class="lab">Mouth opening</label><input type="range" id="mouthGain" min="0.5" max="2.2" step="0.05"><span id="mouthGainVal" class="small"></span></div>
+      <p class="small" id="micLive" style="margin:8px 0 0"></p></div>
+    <div class="card"><h2>Sounds</h2><p class="sub">Squish, boing, pop… played by the slime in OBS (enable "Control audio via OBS" on the source to mix it).</p>
+      <div class="row"><span id="sfxToggle"></span><label class="lab" style="min-width:0">Volume</label><input type="range" id="sfxVol" min="0" max="1" step="0.05"><button class="btn" id="sfxTest">🔊 Test</button></div></div>
+    <div class="card"><h2>Typing privacy</h2><div class="row" id="privacy"></div>
+      <p class="small" style="margin:8px 0 0">With exact keys on, viewers can read what you type. Turn it off before typing passwords.</p></div>
+    <div class="card"><h2>First-time OBS setup</h2>
+      <ol class="steps">
+        <li>Always start with <b>start_vtuber.bat</b> (close OBS first).</li>
+        <li>OBS: <b>+ → Browser</b>, URL <code>http://localhost:8795/tracker/</code>, size <code>1080 × 860</code>, untick <b>Shutdown source when not visible</b>.</li>
+        <li>Look at the camera, neutral face, mouth closed (or press <b>Recalibrate</b>).</li>
+        <li>After an update: double-click the source → <b>Refresh cache of current page</b>.</li>
+      </ol>
+      <p class="small">Test Lab (checklist + teaching with your camera): <b>testlab\start_testlab.bat</b> in the vtuber folder (close OBS first).</p></div>
+  </div>
+</div>
+
+<div class="side">
+  <div class="stage cozy" id="stage"><iframe id="pv" src="/tracker/?preview" title="Slime preview"></iframe></div>
+  <div class="row" style="justify-content:space-between;margin-top:10px"><div class="seg" id="bgSeg"></div>
+    <div class="row"><button class="btn" id="testType">⌨️</button><button class="btn" id="testMouse">🖱️</button></div></div>
+  <p class="small">Live preview of what OBS shows (without your camera). Everything saves automatically.</p>
+</div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let CFG = null, STATE = null, LIB = null, forced = null;
+
+const ELEMENTS = [["purple", "Base", "#A47BE3"], ["fire", "Lava", "#FF6A2B"], ["ice", "Ice", "#A3D8F5"], ["water", "Water", "#2E86DA"],
+  ["earth", "Rock", "#8B6B4A"], ["plant", "Plant", "#5BA83A"], ["lightning", "Lightning", "#FFCE2E"], ["poison", "Poison", "#74C238"],
+  ["holy", "Holy", "#FFE08A"], ["demonic", "Demonic", "#B5122B"], ["void", "Void", "#2A1640"]];
+const EYE_STYLES = [["round", "👀", "Round"], ["anime", "✨", "Anime"], ["mega", "🥺", "Glossy mega"], ["cat", "🐱", "Cat"], ["dot", "⚫", "Dot"], ["slit", "😌", "Slime slits"]];
+const ACC = {
+  headset: [[null, "🚫", "None"], ["gaming", "🎧", "Gaming"], ["cat", "🐱", "Cat-ear"], ["studio", "🎙️", "Studio"], ["earbuds", "🎵", "Earbuds"], ["wired", "🔌", "Wired"]],
+  hat: [[null, "🚫", "None"], ["cap", "🧢", "Cap"], ["beanie", "🧶", "Beanie"], ["hood", "🧥", "Hood"], ["wizard", "🧙", "Wizard"], ["knight", "🛡️", "Knight"],
+        ["tophat", "🎩", "Top hat"], ["cowboy", "🤠", "Cowboy"], ["viking", "⚔️", "Viking"], ["hardhat", "⛑️", "Hard hat"], ["crown", "👑", "Crown"],
+        ["santa", "🎅", "Santa"], ["pumpkin", "🎃", "Pumpkin"], ["partyhat", "🥳", "Party"]],
+  eyes: [[null, "🚫", "None"], ["specs", "👓", "Round"], ["square", "🤓", "Square"], ["frameless", "👓", "Frameless"],
+         ["shades", "🕶️", "Shades"], ["goggles", "🥽", "Goggles"], ["goggles_dark", "🥽", "Dark goggles"], ["visor", "🌆", "Cyber visor"]],
+  mask: [[null, "🚫", "None"], ["medical", "😷", "Medical"], ["bandana", "🤠", "Bandana"], ["ninja", "🥷", "Ninja"], ["fox", "🦊", "Fox"], ["oni", "👹", "Oni"], ["hockey", "🏒", "Hockey"]],
+  wings: [[null, "🚫", "None"], ["angel", "🪽", "Angel"], ["demon", "😈", "Demon"], ["fairy", "🧚", "Fairy"], ["bat", "🦇", "Bat"]],
+  horns: [[null, "🚫", "None"], ["unicorn", "🦄", "Unicorn"], ["demon", "😈", "Demon"], ["antlers", "🦌", "Antlers"]],
+  halo: [[null, "🚫", "No halo"], ["angel", "😇", "Angel"], ["element", "✨", "Match element"], ["fire", "🔥", "Fire"], ["ice", "❄️", "Ice"],
+         ["water", "💧", "Water"], ["plant", "🌿", "Plant"], ["lightning", "⚡", "Lightning"], ["holy", "🌟", "Holy"], ["demonic", "🩸", "Demonic"], ["void", "🌌", "Void"]],
+  side: [[null, "🚫", "None"], ["crown", "👑", "Tiny crown"], ["bow", "🎀", "Bow"], ["flower", "🌸", "Flower"]],
+  held: [[null, "🚫", "None"], ["coffee", "☕", "Coffee"], ["darkcan", "🖤", "Dark can"], ["energy", "⚡", "Energy can"]],
+  hair: [[null, "🚫", "None"], ["fluffy", "☁️", "Fluffy"], ["bangs", "💇", "Bangs"], ["spiky", "⚡", "Spiky"], ["twintails", "🎀", "Twin tails"],
+         ["ponytail", "🐴", "Ponytail"], ["long", "👩", "Long"], ["bob", "💁", "Bob"], ["catears", "🐱", "Cat ears"], ["drips", "💧", "Drips"], ["ahoge", "〰️", "Ahoge"]],
+};
+const EMOTES = [
+  ["happy", "😊", "Happy", "Smile"], ["laugh", "😆", "Laugh", "Big smile with your mouth open"],
+  ["angry", "😠", "Angry", "Pull your eyebrows down hard"], ["surprised", "😮", "Surprised", "Eyebrows up, eyes wide"],
+  ["shocked", "😱", "Shocked", "Gasp: mouth wide + eyes wide + brows up"], ["sad", "😢", "Sad", "Mouth corners down"],
+  ["smug", "😏", "Smug", "Smile with one side of your mouth"], ["suspicious", "🤨", "Suspicious", "Squint, no smile"],
+  ["confused", "❓", "Confused", "Raise only ONE eyebrow"], ["kiss", "😘", "Kiss", "Pucker your lips"],
+  ["puff", "🐡", "Puff", "Puff your cheeks"], ["yawn", "🥱", "Yawn", "Mouth wide open, no sound"],
+  ["tongue", "😛", "Tongue out", "Tongue out, stay quiet"], ["dizzy", "😵‍💫", "Dizzy", "Shake your head fast"],
+  ["love", "😍", "Love", "Teach it: your 'aww' face"], ["cry", "😭", "Cry", "Teach it: your crying face"],
+  ["nervous", "😅", "Nervous", "Teach it: your awkward face"], ["sleepy", "😴", "Sleepy", "Teach it: droopy eyes"],
+  ["wink", "😉", "Wink", "Teach it: wink"], ["starstruck", "🤩", "Starstruck", "Teach it: amazed face"],
+];
+const NO_TEACH = new Set(["dizzy"]);
+const FORCE = [["auto", "🔄", "Auto"], ["happy", "😊", "Happy"], ["angry", "😠", "Angry"], ["sad", "😢", "Sad"], ["love", "😍", "Love"],
+  ["laugh", "😆", "Laugh"], ["nervous", "😅", "Nervous"], ["surprised", "😮", "Surprised"], ["puff", "🐡", "Puff"], ["smug", "😏", "Smug"],
+  ["sleepy", "😴", "Sleepy"], ["dizzy", "😵‍💫", "Dizzy"], ["shocked", "😱", "Shocked"], ["cry", "😭", "Cry"], ["kiss", "😘", "Kiss"],
+  ["starstruck", "🤩", "Starstruck"], ["wink", "😉", "Wink"], ["yawn", "🥱", "Yawn"], ["suspicious", "🤨", "Suspicious"], ["confused", "❓", "Confused"], ["tongue", "😛", "Tongue"]];
+const GESTURES = [["peace", "✌️", "Peace"], ["thumbsup", "👍", "Thumbs up"], ["middle", "🖕", "Middle finger"], ["salute", "🫡", "Salute"]];
+const FUN = [["act2:pat", "🤚", "Pat"], ["act2:squish", "🫠", "Squish"], ["act2:stretch", "🙆", "Stretch"], ["act2:boop", "👉", "Boop"],
+  ["act2:spin", "🌀", "Spin"], ["act2:jump", "🦘", "Jump"], ["throw:tomato", "🍅", "Tomato"], ["throw:heart", "💖", "Heart"],
+  ["throw:star", "⭐", "Star"], ["act2:bonk", "🔨", "Bonk"], ["fx:confetti", "🎉", "Confetti"], ["fx:fireworks", "🎆", "Fireworks"], ["melt", "🫠", "Melt"]];
+const OUTFIT = ["hat", "side", "horns", "halo", "eyes", "mask", "hair", "held", "wings"];
+const TABS = ["🏠 Home", "👗 Looks", "🎨 Customize", "😊 Faces", "💬 Chat", "⚙️ Settings"];
+
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("on"), 1400); }
+async function patch(p) {
+  try { const r = await fetch("/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) }); CFG = await r.json(); render(); }
+  catch { toast("Server not running - start start_vtuber.bat"); }
+}
+const cmd = (c) => fetch("/cmd?c=" + encodeURIComponent(c)).catch(() => toast("Server not running"));
+const esc = (s) => String(s).replace(/[<>&"]/g, "");
+function tile(icon, label, on, onclick, extra) {
+  const b = document.createElement("button");
+  b.className = "tile" + (on ? " on" : "");
+  b.innerHTML = `<span class="ic">${icon}</span><span class="lb">${label}</span>${extra ? `<span class="x">${extra}</span>` : ""}`;
+  b.onclick = onclick;
+  return b;
+}
+function toggle(label, on, onclick) {
+  const d = document.createElement("div");
+  d.className = "toggle" + (on ? " on" : "");
+  d.innerHTML = `<span class="knob"></span><span>${label}</span>`;
+  d.onclick = onclick;
+  return d;
+}
+function seg(el, items, value, onpick) {
+  el.innerHTML = "";
+  for (const [v, label] of items) { const b = document.createElement("button"); b.textContent = label; b.className = v === value ? "on" : ""; b.onclick = () => onpick(v); el.appendChild(b); }
+}
+const swatches = (el, colors, onpick) => el.replaceChildren(...colors.map((c) => { const s = document.createElement("span"); s.className = "sw"; s.style.background = c; s.title = c; s.onclick = () => onpick(c); return s; }));
+const range = (id, valId, v, fmt) => { $(id).value = v; $(valId).textContent = fmt(v); };
+
+// ------------------------------------------------------------------ looks
+function fullLook(look) { const acc = Object.fromEntries(OUTFIT.map((k) => [k, null])); acc.eyeStyle = "round"; return { ...look, acc: { ...acc, ...(look.acc || {}) } }; }
+async function applyLook(l) { await patch(fullLook(l.look)); if (l.fx) cmd("fx:" + l.fx); toast("Look: " + l.name); }
+function currentLook() {
+  const a = CFG.acc, acc = { eyeStyle: a.eyeStyle || "round", hatColor: a.hatColor, hairSlimy: a.hairSlimy, hairColor: a.hairColor, heldPlace: a.heldPlace };
+  for (const k of OUTFIT) acc[k] = a[k] ?? null;
+  return { element: CFG.element, baseColor: CFG.baseColor, acc };
+}
+
+// ------------------------------------------------------------------ render
+function render() {
+  renderCats();
+  if (!CFG) return;
+  const a = CFG.acc;
+  if (LIB) {
+    $("quickLooks").replaceChildren(...LIB.looks.slice(0, 8).map((l) => tile(l.emoji, l.name, false, () => applyLook(l))));
+    $("looks").replaceChildren(...LIB.looks.map((l) => tile(l.emoji, l.name, false, () => applyLook(l))));
+    $("seasonal").replaceChildren(...LIB.seasonal.map((l) => tile(l.emoji, l.name, false, () => applyLook(l))));
+  }
+  const mine = Object.entries(CFG.myLooks || {}).filter(([, v]) => v);
+  $("myLooks").replaceChildren(...(mine.length ? mine.map(([n, look]) => {
+    const t = tile("⭐", esc(n), false, () => applyLook({ name: n, look }), "right-click to delete");
+    t.oncontextmenu = (e) => { e.preventDefault(); if (confirm(`Delete look "${n}"?`)) patch({ myLooks: { [n]: null } }); };
+    return t;
+  }) : [Object.assign(document.createElement("p"), { className: "small", textContent: "No saved looks yet." })]));
+  const ROOMS = [[null, "🫧", "No room"], ["library", "📚", "Castle Library"], ["dungeon", "🗝️", "Dungeon"], ["hall", "🏰", "Great Hall"], ["field", "🌄", "Fantasy Field"], ["den", "🎮", "Gamer Den"]];
+  const ROOM_CMDS = {
+    library: [["book", "📖", "Spellbook"], ["page", "📄", "Turn page"], ["candles", "🕯️", "Candles"], ["owl", "🦉", "Owl"], ["chaos", "📚", "Book chaos"]],
+    dungeon: [["torch", "🔥", "Torches"], ["chest", "💰", "Treasure"], ["rat", "🐀", "Rat"], ["eyes", "👀", "Eyes"]],
+    hall: [["fanfare", "🎺", "Fanfare"], ["knight", "🛡️", "Knight"], ["flames", "🔥", "Blue flames"]],
+    field: [["rain", "🌧️", "Rain"], ["rainbow", "🌈", "Rainbow"], ["wind", "🍃", "Wind"], ["bunny", "🐰", "Bunny"], ["butterflies", "🦋", "Butterflies"]],
+    den: [["rgb", "🌈", "RGB mode"], ["gg", "🏆", "GG!"], ["cat", "🐱", "Cat"], ["lights", "💡", "Lights"]] };
+  $("rooms").replaceChildren(...ROOMS.map(([k, ic, l]) => tile(ic, l, (CFG.scene || null) === k, () => patch({ scene: k }))));
+  $("roomExtra").style.display = CFG.scene ? "" : "none";
+  seg($("roomTime"), [["auto", "🕰️ Real time"], ["day", "☀️ Day"], ["dusk", "🌇 Dusk"], ["night", "🌙 Night"]], CFG.sceneTime || "auto", (v) => patch({ sceneTime: v }));
+  $("roomProps").replaceChildren(...(ROOM_CMDS[CFG.scene] || []).map(([k, ic, l]) => tile(ic, l, false, () => cmd("scene:" + k))));
+  $("roomHint").innerHTML = CFG.scene === "den" ? "🎮 Gaming room: keyboard, mouse and lean-in zoom stay on." : CFG.scene ? "📖 Keyboard, mouse and lean-in zoom are off in this room (only the Gamer Den uses them)." : "";
+  $("roomChat").textContent = (ROOM_CMDS[CFG.scene] || []).map(([k]) => "!" + k).concat(["!day", "!night"]).join("  ");
+  const wantPv = CFG.scene ? "/tracker/?preview&scene" : "/tracker/?preview";
+  if ($("pv").getAttribute("src") !== wantPv) $("pv").setAttribute("src", wantPv);
+  $("stage").classList.toggle("wide", !!CFG.scene);
+  $("quickFun").replaceChildren(...FUN.map(([c, ic, l]) => tile(ic, l, false, () => cmd(c))));
+
+  $("elements").replaceChildren(...ELEMENTS.map(([k, l, c]) => tile(`<span class="sw" style="background:${c}"></span>`, l, CFG.element === k, () => patch({ element: k }))));
+  $("baseColor").value = $("baseColor2").value = CFG.baseColor || "#A47BE3";
+  seg($("shapeSeg"), [["dome", "🍮 Dome"], ["ball", "🔮 Ball"]], CFG.shape || "dome", (v) => patch({ shape: v }));
+  swatches($("baseSwatches2"), ["#A47BE3", "#4F8CF0", "#E8414F", "#FF8A2B", "#F5C518", "#FF7AA8", "#2EC4B6", "#5BBF4A", "#3A3A4A", "#E9E4F2"], (c) => patch({ baseColor: c, element: "purple" }));
+  $("eyeColor").value = a.eyeColor || "#7B4FC4"; range("jiggle", "jiggleVal", CFG.jiggle ?? 1, (v) => Math.round(v * 100) + "%");
+  swatches($("baseSwatches"), ["#A47BE3", "#4F8CF0", "#E8414F", "#FF8A2B", "#F5C518", "#FF7AA8", "#2EC4B6", "#5BBF4A", "#3A3A4A", "#E9E4F2"], (c) => patch({ baseColor: c, element: "purple" }));
+  $("eyeStyle").replaceChildren(...EYE_STYLES.map(([k, ic, l]) => tile(ic, l, (a.eyeStyle || "round") === k, () => patch({ acc: { eyeStyle: k } }))));
+  seg($("mouthStyle"), [["tongue", "👅 With tongue"], ["hole", "⚫ Dark hole"]], a.mouthStyle || "tongue", (v) => patch({ acc: { mouthStyle: v } }));
+  for (const slot of Object.keys(ACC)) {
+    const cur = slot === "headset" ? (CFG.headset === false ? null : (a.headset === undefined ? "gaming" : a.headset)) : (a[slot] ?? null);
+    $("acc_" + slot).replaceChildren(...ACC[slot].map(([k, ic, l]) => tile(ic, l, cur === k, () => patch(slot === "headset" ? { headset: true, acc: { headset: k } } : { acc: { [slot]: k } }))));
+  }
+  $("hsColor").value = a.headsetColor || "#3A2160"; $("hsAccent").value = a.headsetAccent || "#C9A6FF";
+  $("hatColor").value = a.hatColor || "#5B3596"; $("hairColor").value = a.hairColor || "#7B4FC4";
+  seg($("hairType"), [[true, "🫧 Slimy"], [false, "💇 Wig"]], a.hairSlimy !== false, (v) => patch({ acc: { hairSlimy: v } }));
+  swatches($("hairSwatches"), ["#1d1430", "#5a3a22", "#f5d76e", "#ff7aa8", "#e8e8f0", "#c0392b", "#3e9be0", "#7B4FC4"], (c) => patch({ acc: { hairColor: c, hairSlimy: false } }));
+  seg($("heldPlace"), [["desk", "On the desk"], ["hand", "In a tentacle"]], a.heldPlace || "desk", (v) => patch({ acc: { heldPlace: v } }));
+  $("deskToggles").replaceChildren(
+    toggle("⌨️ Keyboard", CFG.keyboard, () => patch({ keyboard: !CFG.keyboard })),
+    toggle("🖱️ Mouse", CFG.mouse, () => patch({ mouse: !CFG.mouse })),
+    toggle("🐾 Follow my keys & mouse", CFG.bongo, () => patch({ bongo: !CFG.bongo })));
+  seg($("handsSeg"), [["auto", "Auto"], ["on", "Always out"], ["off", "Never"]], CFG.hands, (v) => patch({ hands: v }));
+
+  // faces
+  const taught = CFG.trained ? Object.keys(CFG.trained).filter((n) => CFG.trained[n]) : [];
+  const active = CFG.activeProfile || "Default";
+  const names = [...new Set([active, ...Object.keys(CFG.faceProfiles || {}).filter((n) => CFG.faceProfiles[n] !== null)])];
+  $("profile").innerHTML = names.map((n) => `<option ${n === active ? "selected" : ""}>${esc(n)}</option>`).join("");
+  $("taughtCount").textContent = taught.includes("neutral") ? `${taught.length - 1} faces taught` : "Start with Teach neutral";
+  range("sens", "sensVal", CFG.sensitivity, (v) => Number(v).toFixed(2) + "×");
+  $("autoToggle").replaceChildren(toggle("Detect from my face", CFG.autoExpr, () => patch({ autoExpr: !CFG.autoExpr })));
+  buildMeters(taught);
+  $("forceExpr").replaceChildren(...FORCE.map(([k, ic, l]) => tile(ic, l, k === "auto" ? !forced : forced === k, () => { forced = k === "auto" || forced === k ? null : k; cmd("expr:" + k); render(); })));
+  $("gestToggle").replaceChildren(toggle("Copy my hand signs", CFG.gestures, () => patch({ gestures: !CFG.gestures })));
+  $("gestList").replaceChildren(...GESTURES.map(([k, ic, l]) => tile(ic, l, CFG.gestureList[k] !== false, () => patch({ gestureList: { [k]: CFG.gestureList[k] === false } }))));
+
+  // chat
+  const ch = CFG.chat || {}, al = ch.allow || {};
+  $("chatToggles").replaceChildren(
+    toggle("💬 Chat commands on", ch.enabled !== false, () => patch({ chat: { enabled: ch.enabled === false } })),
+    ...[["throws", "🍅 Throwing"], ["interact", "🤚 Pat / squish / boop"], ["outfit", "🎩 Outfit changes"], ["looks", "👗 Looks"], ["effects", "🎉 Effects"]]
+      .map(([k, l]) => toggle(l, al[k] !== false, () => patch({ chat: { allow: { [k]: al[k] === false } } }))));
+  if (document.activeElement !== $("twitch")) $("twitch").value = ch.twitch || "";
+  range("chatDur", "chatDurVal", ch.duration ?? 60, (v) => v + " s");
+  range("chatCd", "chatCdVal", ch.cooldown ?? 2, (v) => v + " s");
+  range("chatUcd", "chatUcdVal", ch.userCooldown ?? 3, (v) => v + " s");
+
+  $("moveToggles").replaceChildren(toggle("🔍 Zoom when I lean closer", CFG.depth, () => patch({ depth: !CFG.depth })), toggle("🌱 Idle personality", CFG.idle !== false, () => patch({ idle: CFG.idle === false })));
+  // settings
+  $("setToggles").replaceChildren(
+    toggle("🔍 Zoom when I lean closer", CFG.depth, () => patch({ depth: !CFG.depth })),
+    toggle("😴 Sleep when I'm away", CFG.afkSleep !== false, () => patch({ afkSleep: CFG.afkSleep === false })),
+    toggle("🌱 Idle personality", CFG.idle !== false, () => patch({ idle: CFG.idle === false })),
+    toggle("✋ Hand signs", CFG.gestures, () => patch({ gestures: !CFG.gestures })),
+    toggle("🙂 Automatic expressions", CFG.autoExpr, () => patch({ autoExpr: !CFG.autoExpr })));
+  range("mic", "micVal", CFG.micSens ?? 1, (v) => Number(v).toFixed(2) + "×");
+  range("mouthGain", "mouthGainVal", CFG.mouthGain ?? 1, (v) => Number(v).toFixed(2) + "×");
+  $("sfxToggle").replaceChildren(toggle("Sound effects", CFG.sfx !== false, () => patch({ sfx: CFG.sfx === false })));
+  $("sfxVol").value = CFG.sfxVolume ?? 0.6;
+  $("privacy").replaceChildren(toggle("🔤 Show exact keys on the keyboard", CFG.exactKeys, () => patch({ exactKeys: !CFG.exactKeys })));
+}
+
+let meterEls = {};
+function buildMeters(taught) {
+  const box = $("meters");
+  if (!box.childElementCount) {
+    for (const [k, em, nm, how] of EMOTES) {
+      const row = document.createElement("div");
+      row.className = "meter";
+      row.innerHTML = `<span class="em">${em}</span><span class="nm">${nm}</span><span class="how">${how}</span><div class="bar"><i></i></div>`;
+      const teach = document.createElement("button");
+      teach.className = "teach"; teach.textContent = "Teach"; teach.style.visibility = NO_TEACH.has(k) ? "hidden" : "visible";
+      teach.onclick = () => { cmd("train:" + k); toast("Get ready to make your " + nm + " face"); };
+      const tg = toggle("", true, () => patch({ autoEmotes: { [k]: CFG.autoEmotes[k] === false } }));
+      tg.style.padding = "4px 6px";
+      row.append(teach, tg);
+      box.appendChild(row);
+      meterEls[k] = { row, bar: row.querySelector(".bar"), fill: row.querySelector(".bar i"), tg, teach };
+    }
+  }
+  for (const [k] of EMOTES) {
+    const m = meterEls[k], on = CFG.autoEmotes[k] !== false, mine = taught.includes(k);
+    m.row.classList.toggle("off", !on); m.tg.classList.toggle("on", on);
+    m.teach.classList.toggle("mine", mine); m.teach.textContent = mine ? "✓ Re-teach" : "Teach";
+  }
+}
+function showState() {
+  const live = STATE && STATE.t && Date.now() - STATE.t < 2500;
+  const tr = $("track");
+  if (!live) { tr.textContent = "● camera: start OBS"; tr.className = "pill warn"; }
+  else if (!STATE.face) { tr.textContent = "● camera: no face"; tr.className = "pill warn"; }
+  else { tr.textContent = "● camera: tracking"; tr.className = "pill ok"; }
+  $("liveExpr").textContent = "current: " + (live ? STATE.expr + (STATE.forced ? " (held)" : "") : "–");
+  for (const [k] of EMOTES) {
+    const m = meterEls[k]; if (!m) continue;
+    const v = live && STATE.meters ? STATE.meters[k] || 0 : 0;
+    m.fill.style.width = Math.min(100, v * 100) + "%"; m.bar.classList.toggle("full", v >= 1);
+    m.row.classList.toggle("active", !!live && STATE.expr === k);
+  }
+  const tr2 = live && STATE.training;
+  $("trainStatus").textContent = !tr2 ? "" : tr2.msg ? "✅ " + tr2.msg : tr2.phase === "ready" ? `Get ready: your ${tr2.name.toUpperCase()} face… ${tr2.left}` : `📸 Hold it! ${tr2.left}s`;
+  $("liveHands").textContent = live ? `hands: left ${STATE.hands.L}${STATE.hands.presetL ? " → " + STATE.hands.presetL : ""} · right ${STATE.hands.R}${STATE.hands.presetR ? " → " + STATE.hands.presetR : ""}` : "hands: –";
+  $("micLive").textContent = live ? `Live: ${STATE.mic.ok ? "mic level " + STATE.mic.level + ", mouth " + Math.round((STATE.mouth ?? STATE.mic.talk) * 100) + "%" : "mic not available, mouth follows the camera"}` : "";
+  const twitch = CFG && CFG.chat && CFG.chat.twitch;
+  const checks = [
+    [!!CFG, CFG ? "Slime server running" : "Server not running: start start_vtuber.bat"],
+    [live, live ? "Slime is running in OBS" : "Slime not running in OBS: start OBS with start_vtuber.bat, add the Browser source (Settings tab)"],
+    [live && STATE.face, live && STATE.face ? "Your face is tracked" : "No face seen: check the webcam and your lighting"],
+    [live && STATE.calibrated, live && STATE.calibrated ? "Calibrated" : "Not calibrated: neutral face + Recalibrate"],
+    [live && STATE.mic.ok, live && STATE.mic.ok ? "Microphone working" : "Microphone not available (mouth follows the camera)"],
+    [!!twitch, twitch ? `Chat: Twitch #${esc(twitch)} connected` : "Chat: not connected (Chat tab)"],
+  ];
+  $("checks").innerHTML = checks.map(([ok, txt]) => `<div class="check"><span class="dot ${ok ? "ok" : ""}"></span>${txt}</div>`).join("");
+}
+setInterval(async () => { try { STATE = await (await fetch("/state")).json(); } catch { STATE = null; } showState(); }, 300);
+
+// ------------------------------------------------------------------ tabs + inputs
+let tab = localStorage.getItem("slimeTab2") || TABS[0];
+function showTab(n) {
+  tab = n; try { localStorage.setItem("slimeTab2", n); } catch {}
+  document.querySelectorAll(".page").forEach((p) => p.classList.toggle("on", p.dataset.page === n));
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.textContent === n));
+}
+$("tabs").replaceChildren(...TABS.map((n) => { const b = document.createElement("button"); b.textContent = n; b.onclick = () => showTab(n); return b; }));
+showTab(TABS.includes(tab) ? tab : TABS[0]);
+
+// ------------------------------------------------------------------ Customize: one part at a time
+const CAT_NOW = {
+  "Element": () => CFG.element, "Eyes": () => CFG.acc.eyeStyle, "Headset": () => CFG.headset ? CFG.acc.headset : "off",
+  "Hat": () => CFG.acc.hat, "Glasses": () => CFG.acc.eyes, "Mask": () => CFG.acc.mask, "Wings": () => CFG.acc.wings,
+  "Horns": () => [CFG.acc.horns, CFG.acc.halo && CFG.acc.halo + " halo"].filter(Boolean).join(", "), "Side": () => CFG.acc.side,
+  "Hair": () => CFG.acc.hair && CFG.acc.hair + (CFG.acc.hairSlimy !== false ? " (slimy)" : " (wig)"), "Drink": () => CFG.acc.held,
+  "Desk": () => [CFG.keyboard && "keyboard", CFG.mouse && "mouse"].filter(Boolean).join(" + "),
+};
+let cat = localStorage.getItem("slimeCat") || "";
+function showCat(n) {
+  cat = n; try { localStorage.setItem("slimeCat", n); } catch {}
+  document.querySelectorAll(".cpanel").forEach((p) => p.classList.toggle("on", p.dataset.cat === n));
+  document.querySelectorAll("#cats button").forEach((b) => b.classList.toggle("on", b.dataset.cat === n));
+}
+function renderCats() {
+  if (!CFG || !CFG.acc) return;
+  const panels = [...document.querySelectorAll(".cpanel")];
+  if (!panels.some((p) => p.dataset.cat === cat)) cat = panels[0].dataset.cat;
+  $("cats").replaceChildren(...panels.map((p) => {
+    const n = p.dataset.cat, key = Object.keys(CAT_NOW).find((k) => n.includes(k));
+    let now = ""; try { now = (key && CAT_NOW[key]()) || "none"; } catch {}
+    const b = document.createElement("button"); b.dataset.cat = n;
+    b.innerHTML = `<span>${n}</span><small>${esc(String(now))}</small>`; b.onclick = () => showCat(n); return b;
+  }));
+  showCat(cat);
+}
+
+let colorTimer;
+const colorInput = (id, fn) => { $(id).oninput = (e) => { clearTimeout(colorTimer); colorTimer = setTimeout(() => patch(fn(e.target.value)), 120); }; };
+colorInput("baseColor", (v) => ({ baseColor: v, element: "purple" }));
+colorInput("baseColor2", (v) => ({ baseColor: v, element: "purple" }));
+colorInput("eyeColor", (v) => ({ acc: { eyeColor: v } }));
+$("eyeColorAuto").onclick = () => patch({ acc: { eyeColor: null } });
+colorInput("hsColor", (v) => ({ headset: true, acc: { headsetColor: v, headset: CFG.acc.headset || "gaming" } }));
+colorInput("hsAccent", (v) => ({ headset: true, acc: { headsetAccent: v, headset: CFG.acc.headset || "gaming" } }));
+colorInput("hatColor", (v) => ({ acc: { hatColor: v } }));
+colorInput("hairColor", (v) => ({ acc: { hairColor: v, hairSlimy: false } }));
+const rangeInput = (id, valId, fmt, mk) => { $(id).oninput = (e) => { $(valId).textContent = fmt(e.target.value); }; $(id).onchange = (e) => patch(mk(Number(e.target.value))); };
+rangeInput("sens", "sensVal", (v) => Number(v).toFixed(2) + "×", (v) => ({ sensitivity: v }));
+rangeInput("jiggle", "jiggleVal", (v) => Math.round(v * 100) + "%", (v) => ({ jiggle: v }));
+rangeInput("mic", "micVal", (v) => Number(v).toFixed(2) + "×", (v) => ({ micSens: v }));
+rangeInput("mouthGain", "mouthGainVal", (v) => Number(v).toFixed(2) + "×", (v) => ({ mouthGain: v }));
+rangeInput("chatDur", "chatDurVal", (v) => v + " s", (v) => ({ chat: { duration: v } }));
+rangeInput("chatCd", "chatCdVal", (v) => v + " s", (v) => ({ chat: { cooldown: v } }));
+rangeInput("chatUcd", "chatUcdVal", (v) => v + " s", (v) => ({ chat: { userCooldown: v } }));
+$("sfxVol").onchange = (e) => patch({ sfxVolume: Number(e.target.value) });
+$("sfxTest").onclick = () => cmd("sfxtest");
+$("saveTwitch").onclick = () => { patch({ chat: { twitch: $("twitch").value.trim().replace(/^#/, "") } }); toast("Twitch chat saved"); };
+$("tSend").onclick = async () => {
+  try { const r = await (await fetch(`/chat?user=${encodeURIComponent($("tUser").value)}&message=${encodeURIComponent($("tMsg").value)}`)).json(); $("tRes").textContent = r.status; }
+  catch { $("tRes").textContent = "server offline"; }
+};
+$("saveLook").onclick = () => {
+  const n = (prompt("Name this look:") || "").trim().slice(0, 24);
+  if (n) { patch({ myLooks: { [n]: currentLook() } }); toast("Saved: " + n); }
+};
+$("recal").onclick = () => { cmd("calibrate"); toast("Recalibrating: neutral face, mouth closed"); };
+$("teachNeutral").onclick = () => { cmd("train:neutral"); toast("Relax your face and look at the camera"); };
+async function useProfile(name) { await patch({ trained: null }); await patch({ activeProfile: name, trained: (CFG.faceProfiles || {})[name] || null }); toast("Using " + name + "'s faces"); }
+$("profile").onchange = (e) => useProfile(e.target.value);
+$("newProfile").onclick = async () => {
+  const name = (prompt("Name for the new person:") || "").trim().slice(0, 30);
+  if (!name) return;
+  if ((CFG.faceProfiles || {})[name]) return useProfile(name);
+  await patch({ trained: null }); await patch({ activeProfile: name, faceProfiles: { [name]: {} } });
+  toast(name + " added: teach neutral first");
+};
+$("delProfile").onclick = async () => {
+  const name = CFG.activeProfile || "Default";
+  if (!confirm(`Delete ${name} and all their taught faces?`)) return;
+  const others = Object.keys(CFG.faceProfiles || {}).filter((n) => n !== name && CFG.faceProfiles[n] !== null);
+  await patch({ faceProfiles: { [name]: null } }); await useProfile(others[0] || "Default");
+};
+$("forgetAll").onclick = async () => {
+  const name = CFG.activeProfile || "Default";
+  if (!confirm(`Forget all of ${name}'s taught faces?`)) return;
+  await patch({ trained: null, faceProfiles: { [name]: null } }); await patch({ faceProfiles: { [name]: {} } });
+};
+
+let bg = localStorage.getItem("slimeBg2") || "cozy";
+function setBg(v) { bg = v; try { localStorage.setItem("slimeBg2", v); } catch {} $("stage").className = "stage " + v + (CFG && CFG.scene ? " wide" : "");
+  seg($("bgSeg"), [["cozy", "Cozy"], ["checker", "▦"], ["dark", "Dark"], ["light", "Light"], ["game", "Game"], ["green", "Green"]], v, setBg); }
+setBg(bg);
+$("testType").onclick = () => { const keys = "wasdwasd qe"; let i = 0; const h = setInterval(() => { const k = keys[i % keys.length]; cmd("kname:" + (k === " " ? "space" : k)); if (++i > 18) clearInterval(h); }, 110); };
+$("testMouse").onclick = () => { let i = 0; const h = setInterval(() => { const a = i / 6; cmd(`mouse:${(0.5 + Math.cos(a) * 0.3).toFixed(3)},${(0.5 + Math.sin(a) * 0.3).toFixed(3)},${i % 12 === 0 ? 1 : 0}`); if (++i > 50) clearInterval(h); }, 40); };
+
+async function load() {
+  try { CFG = await (await fetch("/config")).json(); render(); $("conn").textContent = "● server"; $("conn").className = "pill ok"; }
+  catch { $("conn").textContent = "● server offline"; $("conn").className = "pill bad"; }
+}
+fetch("presets.json").then((r) => r.json()).then((j) => { LIB = j; render(); }).catch(() => {});
+const es = new EventSource("/events");
+es.onopen = () => load();
+es.onerror = () => { $("conn").textContent = "● server offline"; $("conn").className = "pill bad"; };
+es.onmessage = (e) => { if (e.data === "config") load(); };
+load();
+</script>
+</body>
+</html>

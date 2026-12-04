@@ -1,0 +1,139 @@
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:#120c1c; color:#efe8fb; font:3.6vh/1.35 system-ui, Segoe UI, Roboto, sans-serif; overflow:hidden; }
+  #wrap { display:grid; grid-template-columns:56% 1fr; gap:1.4vh; height:100%; padding:1.2vh; }
+  #left, #right { display:flex; flex-direction:column; gap:1.2vh; min-height:0; min-width:0; }
+  #pv { position:relative; flex:1; min-height:0; background:#000; border-radius:1.6vh; overflow:hidden; display:grid; place-items:center; }
+  #pv canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:none; }
+  #pvText { color:#9d8fb8; text-align:center; padding:2vh; }
+  #bar { position:absolute; left:1.2vh; top:1.2vh; display:flex; gap:1vh; font-size:2.8vh; font-weight:700; }
+  #bar b { background:#000a; border-radius:1vh; padding:.3vh 1.2vh; }
+  #bar b.live { background:#e11d48; } #bar b.bad { background:#b45309; }
+  #btns { display:grid; grid-template-columns:repeat(3,1fr); gap:1.2vh; }
+  button { font:inherit; color:inherit; border:0; border-radius:1.6vh; background:#2a1f3d; height:13.5vh; font-weight:700; font-size:3.1vh; line-height:1.15; padding:.4vh; touch-action:manipulation; }
+  button span { display:block; font-size:5vh; line-height:1.1; }
+  button:active, button.hit { background:#8b5cf6; }
+  button.warn { background:#b91c1c; } button.safe { background:#166534; }
+  #head { display:flex; align-items:center; gap:1vh; font-weight:700; font-size:3vh; }
+  #head small { margin-left:auto; color:#9d8fb8; font-weight:400; font-size:2.5vh; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dot { width:1.6vh; height:1.6vh; border-radius:50%; background:#555; flex:none; } .dot.on { background:#ff3b3b; }
+  #list { flex:1; overflow-y:auto; background:#1b1428; border-radius:1.6vh; padding:1vh 1.4vh; }
+  .m { padding:.4vh 0; overflow-wrap:anywhere; } .u { font-weight:700; color:#c4a6ff; margin-right:.8vh; } .sys { color:#9d8fb8; font-style:italic; font-size:2.8vh; }
+  #pick { position:absolute; inset:0; background:#120c1cf5; padding:1.6vh; display:none; flex-direction:column; gap:1.2vh; }
+  #pickHead { display:flex; align-items:center; font-size:4vh; font-weight:700; } #pickHead button { margin-left:auto; height:8vh; padding:0 3vh; }
+  #grid { flex:1; overflow-y:auto; display:grid; grid-template-columns:repeat(6,1fr); gap:1.2vh; align-content:start; }
+  #toast { position:absolute; left:50%; bottom:3vh; transform:translateX(-50%); background:#000d; border-radius:2vh; padding:1vh 3vh; opacity:0; transition:opacity .2s; pointer-events:none; }
+</style>
+<div id="wrap">
+  <div id="left">
+    <div id="pv"><canvas id="img" width="560" height="315"></canvas><div id="pvText">Connecting…</div><div id="bar"></div></div>
+    <div id="btns"></div>
+  </div>
+  <div id="right">
+    <div id="head"><i class="dot" id="dot"></i>YouTube chat<small id="st"></small></div>
+    <div id="list"></div>
+  </div>
+</div>
+<div id="pick"><div id="pickHead"><span id="pickTitle"></span><button id="close">✕ Close</button></div><div id="grid"></div></div>
+<div id="toast"></div>
+<script>
+  const KEY = '__KEY__', API = 'http://localhost:8791', $ = (id) => document.getElementById(id);
+  let last = 0, boot = 0, up = false, keysHidden = null, misses = 0;
+  const call = async (path, opt = {}) => {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
+    try { const r = await fetch(API + path, { ...opt, signal: ctl.signal, headers: { 'X-Key': KEY, ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } }); if (!r.ok) throw r; return r; }
+    finally { clearTimeout(t); }
+  };
+  const toast = (t) => { $('toast').textContent = t; $('toast').style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => $('toast').style.opacity = 0, 1600); };
+  const press = async (id, msg) => { try { const r = await (await call('/press', { method: 'POST', body: JSON.stringify({ id }) })).json(); show(r.slime); if (msg) toast(msg); } catch { toast('The slime is not running'); } };
+
+  // six buttons
+  const B = [
+    ['keys', '🔤', 'Keys', () => press('exactKeys')],                                    // privacy: hide what you type
+    ['room', '🏰', 'Room', () => pick('Rooms', ['Rooms', 'Room things'])],
+    ['look', '👗', 'Look', () => pick('Looks', ['Looks'])],
+    ['hype', '🎉', 'Hype!', () => press('hype', 'Hype!')],
+    ['fun', '🎲', 'Surprise', () => press('surprise')],
+    ['cal', '🎯', 'Fix face', () => press('calibrate', 'Look straight, neutral face')],
+  ];
+  for (const [id, ic, label, fn] of B) {
+    const b = document.createElement('button'); b.id = 'b_' + id; b.innerHTML = '<span></span><em style="font-style:normal"></em>';
+    b.firstChild.textContent = ic; b.lastChild.textContent = label;
+    b.onclick = () => { b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 160); up ? fn() : toast('The slime is not running'); };
+    $('btns').appendChild(b);
+  }
+  async function pick(title, groups) {
+    try {
+      const all = await (await call('/menu')).json();
+      $('pickTitle').textContent = title;
+      $('grid').replaceChildren(...all.filter((a) => groups.includes(a.group)).map((a) => {
+        const b = document.createElement('button'), s = document.createElement('span'); s.textContent = a.emoji; b.append(s, a.label);
+        b.onclick = () => { $('pick').style.display = 'none'; press(a.id, a.label); };
+        return b;
+      }));
+      $('pick').style.display = 'flex';
+    } catch { toast('The slime is not running'); }
+  }
+  $('close').onclick = () => $('pick').style.display = 'none';
+
+  function show(s) {
+    up = !!(s && s.up);
+    keysHidden = up ? s.keysHidden : null;
+    const k = $('b_keys'); k.className = !up ? '' : keysHidden ? 'safe' : 'warn';
+    k.firstChild.textContent = keysHidden ? '🔒' : '🔤'; k.lastChild.textContent = !up ? 'Keys' : keysHidden ? 'Keys hidden' : 'Keys visible';
+  }
+  function line(m) {
+    const d = document.createElement('div'); d.className = m.p === 'sys' ? 'm sys' : 'm';
+    if (m.p === 'sys') { d.textContent = m.t; return d; }
+    const u = document.createElement('span'); u.className = 'u'; u.textContent = m.u; d.append(u, m.t); return d;
+  }
+  async function poll() {
+    try {
+      const c = await (await call('/phone?after=' + last)).json(); misses = 0;
+      if (c.boot !== boot) { const again = boot; boot = c.boot; last = 0; $('list').textContent = ''; if (again) return; }
+      const l = $('list'), bottom = l.scrollTop + l.clientHeight >= l.scrollHeight - 40;
+      for (const m of c.messages) if (m.id > last) { l.appendChild(line(m)); last = m.id; }
+      while (l.children.length > 150) l.firstChild.remove();
+      if (bottom) l.scrollTop = l.scrollHeight;
+      $('dot').className = 'dot' + (c.status.youtube === 'live' ? ' on' : '');
+      $('st').textContent = c.status.youtube;
+      show(c.slime);
+      const h = c.health, bar = [];
+      if (h) {
+        bar.push([h.reconnecting ? 'RECONNECTING' : h.live ? 'LIVE ' + h.time : 'not live', h.reconnecting ? 'bad' : h.live ? 'live' : '']);
+        if (h.live) bar.push([(h.kbps || 0) + ' kb/s', ''], [h.dropped_pct + '% dropped', h.dropped_pct > 1 ? 'bad' : '']);
+      }
+      if (up && !c.slime.face) bar.push(['no face seen', 'bad']);
+      $('bar').replaceChildren(...bar.map(([t, k]) => { const b = document.createElement('b'); b.textContent = t; b.className = k; return b; }));
+    } catch {
+      if (++misses === 3) { show(null); $('dot').className = 'dot'; $('st').textContent = 'Slime Link is not running'; $('bar').replaceChildren(); startButton(); }
+    }
+  }
+  function startButton() {
+    if ($('start')) return;
+    const b = document.createElement('button'); b.id = 'start'; b.textContent = '▶ Start everything'; b.style.cssText = 'padding:0 4vh;background:#8b5cf6';
+    b.onclick = () => { phonebox.run('slime-start'); b.textContent = 'Starting…'; setTimeout(() => b.remove(), 20000); };
+    $('pvText').replaceChildren(b); $('pvText').style.display = ''; $('img').style.display = 'none';
+  }
+  // two requests in flight, each waiting for the next new frame: smooth even over the USB cable
+  let shown = -1;
+  async function frame() {
+    let wait = 0;
+    try {
+      const r = await call('/preview.jpg?after=' + shown), id = +r.headers.get('X-Frame');
+      const bmp = await createImageBitmap(await r.blob()), cv = $('img');
+      if (id <= shown) { bmp.close(); setTimeout(frame, 0); return; }
+      shown = id;
+      if (cv.width !== bmp.width || cv.height !== bmp.height) { cv.width = bmp.width; cv.height = bmp.height; }
+      cv.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
+      $('img').style.display = 'block'; $('pvText').style.display = 'none';
+    } catch {
+      wait = 1500; $('img').style.display = 'none'; $('pvText').style.display = '';
+      if (misses < 3) $('pvText').textContent = 'No picture: is OBS open?';
+    }
+    setTimeout(frame, document.hidden ? 2000 : wait);        // no work for OBS while the phone shows another page
+  }
+  setTimeout(frame, 60);
+  const loop = async () => { await poll(); setTimeout(loop, 1200); };
+  show(null); loop(); frame();
+</script>

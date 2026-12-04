@@ -1,0 +1,29 @@
+{
+  "_about": "Built-in looks. Each 'look' replaces the outfit (not the headset). Slime Studio adds your own saved looks to the config.",
+  "looks": [
+    {"id": "classic", "emoji": "🟣", "name": "Classic", "look": {"element": "purple", "baseColor": "#A47BE3", "acc": {"eyeStyle": "round"}}},
+    {"id": "mage", "emoji": "🧙", "name": "Mage", "look": {"element": "purple", "baseColor": "#6C5CE7", "acc": {"hat": "wizard", "hatColor": "#3A2C8C", "eyeStyle": "anime", "hair": "long", "hairSlimy": true}}},
+    {"id": "knight", "emoji": "🛡️", "name": "Knight", "look": {"element": "purple", "baseColor": "#8E9BB0", "acc": {"hat": "knight", "eyeStyle": "round"}}},
+    {"id": "king", "emoji": "👑", "name": "Slime King", "look": {"element": "purple", "baseColor": "#A47BE3", "acc": {"hat": "crown", "eyeStyle": "round"}}},
+    {"id": "demonlord", "emoji": "😈", "name": "Demon Lord", "look": {"element": "demonic", "acc": {"horns": "demon", "halo": "demonic", "wings": "demon", "eyeStyle": "round"}}},
+    {"id": "angel", "emoji": "😇", "name": "Angel", "look": {"element": "holy", "acc": {"halo": "angel", "wings": "angel", "eyeStyle": "anime", "hair": "fluffy", "hairSlimy": true}}},
+    {"id": "rogue", "emoji": "🗡️", "name": "Rogue", "look": {"element": "purple", "baseColor": "#4A6B5C", "acc": {"hat": "hood", "hatColor": "#2F4A3C", "mask": "bandana", "eyeStyle": "cat"}}},
+    {"id": "thief", "emoji": "🦝", "name": "Thief", "look": {"element": "purple", "baseColor": "#6B6B8A", "acc": {"hat": "beanie", "hatColor": "#22222e", "mask": "bandana", "eyeStyle": "dot", "held": "darkcan", "heldPlace": "desk"}}},
+    {"id": "assassin", "emoji": "🥷", "name": "Assassin", "look": {"element": "void", "acc": {"hat": "hood", "hatColor": "#1d1430", "mask": "ninja", "eyeStyle": "slit"}}},
+    {"id": "druid", "emoji": "🌿", "name": "Druid", "look": {"element": "plant", "acc": {"horns": "antlers", "side": "flower", "hair": "long", "hairSlimy": true, "eyeStyle": "round"}}},
+    {"id": "cyberpunk", "emoji": "🌆", "name": "Cyberpunk", "look": {"element": "purple", "baseColor": "#FF3DA8", "acc": {"eyes": "visor", "hair": "spiky", "hairSlimy": false, "hairColor": "#00E5FF", "eyeStyle": "round", "held": "energy", "heldPlace": "desk"}}},
+    {"id": "cowboy", "emoji": "🤠", "name": "Cowboy", "look": {"element": "purple", "baseColor": "#D9A066", "acc": {"hat": "cowboy", "hatColor": "#8B5A2B", "eyeStyle": "round", "mask": "bandana"}}},
+    {"id": "fairy", "emoji": "🧚", "name": "Fairy", "look": {"element": "purple", "baseColor": "#7FD6F5", "acc": {"wings": "fairy", "side": "flower", "eyeStyle": "anime", "hair": "bob", "hairSlimy": true}}},
+    {"id": "vampire", "emoji": "🧛", "name": "Vampire", "look": {"element": "purple", "baseColor": "#7A1830", "acc": {"wings": "bat", "eyeStyle": "cat", "hair": "bangs", "hairSlimy": false, "hairColor": "#1d1430"}}},
+    {"id": "lavalord", "emoji": "🌋", "name": "Lava Lord", "look": {"element": "fire", "acc": {"horns": "demon", "halo": "fire", "eyeStyle": "cat"}}},
+    {"id": "iceprincess", "emoji": "❄️", "name": "Ice Princess", "look": {"element": "ice", "acc": {"side": "crown", "eyeStyle": "anime", "hair": "twintails", "hairSlimy": true}}},
+    {"id": "gamer", "emoji": "🎮", "name": "Gamer", "look": {"element": "purple", "baseColor": "#7B4FC4", "acc": {"hat": "cap", "hatColor": "#2A1640", "eyes": "square", "held": "energy", "heldPlace": "desk", "eyeStyle": "round"}}}
+  ],
+  "seasonal": [
+    {"id": "halloween", "emoji": "🎃", "name": "Halloween", "fx": "confetti", "look": {"element": "purple", "baseColor": "#FF8A2B", "acc": {"hat": "pumpkin", "wings": "bat", "eyeStyle": "slit"}}},
+    {"id": "witch", "emoji": "🧹", "name": "Witch", "look": {"element": "purple", "baseColor": "#5BBF4A", "acc": {"hat": "wizard", "hatColor": "#1d1430", "hair": "long", "hairSlimy": false, "hairColor": "#3A2160", "eyeStyle": "cat"}}},
+    {"id": "christmas", "emoji": "🎅", "name": "Christmas", "fx": "sparkles", "look": {"element": "purple", "baseColor": "#E8414F", "acc": {"hat": "santa", "eyeStyle": "anime", "held": "coffee", "heldPlace": "hand"}}},
+    {"id": "birthday", "emoji": "🎂", "name": "Birthday", "fx": "confetti", "look": {"element": "purple", "baseColor": "#FF7AA8", "acc": {"hat": "partyhat", "eyeStyle": "mega"}}},
+    {"id": "newyear", "emoji": "🎆", "name": "New Year", "fx": "fireworks", "look": {"element": "purple", "baseColor": "#3A3A4A", "acc": {"hat": "tophat", "hatColor": "#14101f", "eyes": "shades", "eyeStyle": "round"}}}
+  ]
+}

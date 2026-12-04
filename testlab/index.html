@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slime Test Lab</title>
+<style>
+  :root { --bg: #120b1f; --panel: #1d1330; --tile: #2a1c45; --line: #3a2860; --text: #f3eaff; --muted: #a994cf;
+          --accent: #b388ff; --ok: #66e3a4; --bad: #ff7a90; --warn: #ffcf66; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { padding: 12px 18px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 18px; } header h1 span { color: var(--accent); }
+  .pill { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--tile); color: var(--muted); }
+  .pill.ok { color: var(--ok); } .pill.bad { color: var(--bad); } .pill.warn { color: var(--warn); }
+  main { display: grid; grid-template-columns: 1fr 1fr 520px; gap: 14px; padding: 14px 18px; align-items: start; }
+  @media (max-width: 1300px) { main { grid-template-columns: 1fr 1fr; } aside { grid-column: 1 / 3; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
+  .card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 2px 4px 8px; }
+  video { width: 100%; border-radius: 10px; transform: scaleX(-1); background: #000; display: block; aspect-ratio: 4 / 3; object-fit: cover; }
+  iframe { width: 100%; aspect-ratio: 1080 / 860; border: 0; border-radius: 10px; background: #221a33; display: block; }
+  .big { font-size: 26px; font-weight: 700; text-align: center; margin: 8px 0 2px; }
+  .row { display: grid; grid-template-columns: 26px 110px 1fr 100px 64px 74px; gap: 8px; align-items: center; background: var(--tile);
+         border-radius: 10px; padding: 6px 8px; margin-bottom: 5px; border: 2px solid transparent; }
+  .row.active { border-color: var(--ok); }
+  .row .em { font-size: 18px; text-align: center; } .row .nm { font-weight: 600; } .row .how { color: var(--muted); font-size: 12px; }
+  .bar { height: 9px; background: #120b22; border-radius: 99px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7b4fc4, #b388ff); transition: width .15s; }
+  .bar.full i { background: linear-gradient(90deg, #36c98a, #66e3a4); }
+  .val { font: 12px Consolas, monospace; color: var(--muted); }
+  .btns { display: flex; gap: 4px; justify-content: flex-end; }
+  .btns button { border: 1px solid var(--line); background: #1a1230; color: var(--muted); border-radius: 7px; padding: 3px 7px; cursor: pointer; font: inherit; }
+  .btns button.yes.on { background: #1d4d38; color: var(--ok); border-color: var(--ok); }
+  .btns button.no.on { background: #4d1d28; color: var(--bad); border-color: var(--bad); }
+  h3 { font-size: 13px; color: var(--muted); margin: 12px 4px 6px; text-transform: uppercase; letter-spacing: .05em; }
+  textarea { width: 100%; height: 140px; background: #120b22; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px; font: 12px Consolas, monospace; }
+  .actions { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+  .actions button { background: #7b4fc4; color: #fff; border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer; font: inherit; }
+  .actions button.ghost { background: var(--tile); color: var(--text); }
+  .note { color: var(--muted); font-size: 12.5px; margin: 4px; }
+  .teach { background: #3b2766; color: var(--text); border: 1px solid var(--line); border-radius: 7px; padding: 4px 6px; font: inherit; font-size: 12px; cursor: pointer; }
+  .teach.mine { border-color: var(--ok); color: var(--ok); }
+  #train { font-size: 22px; font-weight: 800; text-align: center; min-height: 34px; margin-top: 6px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧪 Slime <span>Test Lab</span></h1>
+  <span id="srv" class="pill">server…</span>
+  <span id="cam" class="pill">camera…</span>
+  <span class="note">Close OBS (or hide the slime source) first so the camera is free. Work down the list and mark each one ✅ or ❌.</span>
+</header>
+<main>
+  <div class="card"><h2>You</h2><video id="me" autoplay muted playsinline></video>
+    <div class="big" id="cur">–</div><div class="note" style="text-align:center">what the slime thinks you're doing</div>
+    <div id="train"></div>
+    <div class="actions" style="justify-content:center"><span class="note">Whose face:</span><select id="profile" style="background:#2a1c45;color:#f3eaff;border:1px solid #3a2860;border-radius:8px;padding:6px"></select>
+      <button class="ghost" id="newProfile">➕ New person</button></div>
+    <div class="actions" style="justify-content:center"><button id="teachNeutral">😐 Teach my neutral face first</button>
+      <button class="ghost" id="forget">🗑️ Forget taught faces</button></div>
+    <p class="note">Teach: press it, wait for "HOLD IT!", then hold <b>your</b> version of the face for 2 seconds.
+      The slime then copies whichever taught face you're closest to.</p></div>
+  <div class="card"><h2>Slime</h2>
+    <iframe id="slime" allow="camera; microphone" src="http://localhost:8795/tracker/?bg=%23221a33"></iframe>
+    <div class="actions"><button class="ghost" id="recal">🎯 Recalibrate (neutral face, mouth closed)</button></div>
+    <div class="note" id="basics"></div></div>
+  <aside class="card"><h2>Checklist</h2>
+    <div id="list"></div>
+    <h3>Report</h3>
+    <div class="actions"><button id="copy">📋 Copy report</button><button class="ghost" id="reset">Reset marks</button></div>
+    <textarea id="report" readonly></textarea>
+    <p class="note">Paste the report to Claude so it can tune the expressions that don't work for your face.</p>
+  </aside>
+</main>
+<script>
+const SERVER = "http://localhost:8795";
+const $ = (id) => document.getElementById(id);
+// [id, emoji, name, what to do, how to read it live]
+const ITEMS = [
+  ["sec", "", "Basics"],
+  ["blink", "😑", "Blink", "Blink normally a few times", (s) => s.eyes.closed ? 1 : 0],
+  ["gaze", "👀", "Eyes follow", "Look left and right without turning your head", (s) => Math.min(1, Math.abs(s.eyes.gazeX) * 2)],
+  ["talk", "🗣️", "Mouth talks", "Talk quietly, then normally, then loudly", (s) => s.mouth ?? s.mic.talk],
+  ["depth", "↕️", "Lean back / forward", "Lean back, then come close to the camera", (s) => Math.min(1, Math.abs(s.depth - 1) * 4)],
+  ["sec", "", "Expressions"],
+  ["happy", "😊", "Happy", "Smile"],
+  ["laugh", "😆", "Laugh", "Big smile, mouth open AND laugh out loud"],
+  ["angry", "😠", "Angry", "Frown: pull your eyebrows down hard"],
+  ["surprised", "😮", "Surprised", "Raise your eyebrows and open your eyes wide"],
+  ["shocked", "😱", "Shocked", "Gasp: mouth wide open + eyes wide + brows up"],
+  ["sad", "😢", "Sad", "Pull the corners of your mouth down"],
+  ["smug", "😏", "Smug", "Smile with only one side of your mouth"],
+  ["suspicious", "🤨", "Suspicious", "Squint your eyes, no smile"],
+  ["confused", "❓", "Confused", "Raise only ONE eyebrow"],
+  ["kiss", "😘", "Kiss", "Pucker your lips (duck face), mouth closed"],
+  ["puff", "🐡", "Puff", "Puff your cheeks full of air"],
+  ["yawn", "🥱", "Yawn", "Open your mouth wide without making a sound"],
+  ["tongue", "😛", "Tongue out", "Stick your tongue out, stay quiet"],
+  ["dizzy", "😵‍💫", "Dizzy", "Shake your head left-right very fast"],
+  ["sec", "", "Extra (teach these yourself)"],
+  ["love", "😍", "Love", "Your 'aww / in love' face"],
+  ["cry", "😭", "Cry", "Your crying face"],
+  ["nervous", "😅", "Nervous", "Your awkward / nervous face"],
+  ["sleepy", "😴", "Sleepy", "Droopy, half-closed eyes"],
+  ["wink", "😉", "Wink", "Wink one eye"],
+  ["starstruck", "🤩", "Starstruck", "Your amazed / excited face"],
+  ["sec", "", "Hand signs"],
+  ["peace", "✌️", "Peace", "Show a peace sign to the camera"],
+  ["thumbsup", "👍", "Thumbs up", "Thumbs up to the camera"],
+  ["middle", "🖕", "Middle finger", "Middle finger to the camera"],
+  ["salute", "🫡", "Salute", "Flat hand at your forehead"],
+];
+const GESTURES = new Set(["peace", "thumbsup", "middle", "salute"]);
+const NO_TEACH = new Set(["blink", "gaze", "talk", "depth", "dizzy", "peace", "thumbsup", "middle", "salute"]);
+let taught = [];
+let marks = {};
+try { marks = JSON.parse(localStorage.getItem("slimeLabMarks") || "{}"); } catch {}
+const els = {};
+
+function build() {
+  const list = $("list");
+  for (const [id, em, nm, how] of ITEMS) {
+    if (id === "sec") { const h = document.createElement("h3"); h.textContent = nm; list.appendChild(h); continue; }
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `<span class="em">${em}</span><span class="nm">${nm}</span><span class="how">${how}</span>
+      <div><div class="bar"><i></i></div><div class="val"></div></div>
+      <div>${NO_TEACH.has(id) ? "" : `<button class="teach">Teach</button>`}</div>
+      <div class="btns"><button class="yes" title="works">✅</button><button class="no" title="doesn't work">❌</button></div>`;
+    row.querySelector(".yes").onclick = () => mark(id, "works");
+    const tb = row.querySelector(".teach");
+    if (tb) tb.onclick = () => fetch(SERVER + "/cmd?c=train:" + id).catch(() => {});
+    row.querySelector(".no").onclick = () => mark(id, "doesn't work");
+    list.appendChild(row);
+    els[id] = { row, teach: tb, bar: row.querySelector(".bar"), fill: row.querySelector(".bar i"), val: row.querySelector(".val"),
+                yes: row.querySelector(".yes"), no: row.querySelector(".no"), best: 0 };
+  }
+  paintMarks();
+}
+function mark(id, v) { marks[id] = marks[id] === v ? undefined : v; try { localStorage.setItem("slimeLabMarks", JSON.stringify(marks)); } catch {} paintMarks(); }
+function paintMarks() {
+  for (const id in els) { els[id].yes.classList.toggle("on", marks[id] === "works"); els[id].no.classList.toggle("on", marks[id] === "doesn't work"); }
+  report();
+}
+function report() {
+  const lines = ["Slime Test Lab report"];
+  for (const [id, , nm] of ITEMS) {
+    if (id === "sec" || !els[id]) continue;
+    lines.push(`${nm}: ${marks[id] || "not tested"} (best ${Math.round(els[id].best * 100)}%)${taught.includes(id) ? " [taught]" : ""}`);
+  }
+  $("report").value = lines.join("\n");
+}
+
+let lastState = null;
+async function poll() {
+  try {
+    const s = await (await fetch(SERVER + "/state")).json();
+    $("srv").textContent = "● server"; $("srv").className = "pill ok";
+    const live = s.t && Date.now() - s.t < 2500;
+    lastState = live ? s : null;
+    $("cam").textContent = live ? (s.face ? "● face tracking" + (s.calibrated ? "" : " (calibrating)") : "● no face seen") : "● slime not running";
+    $("cam").className = "pill " + (live && s.face ? "ok" : "warn");
+  } catch { $("srv").textContent = "● server offline (run start_testlab.bat)"; $("srv").className = "pill bad"; lastState = null; }
+  const s = lastState;
+  $("cur").textContent = s ? s.expr : "–";
+  const tr = s && s.training;
+  $("train").textContent = !tr ? "" : tr.msg ? "✅ " + tr.msg
+    : tr.phase === "ready" ? `Get ready: ${tr.name.toUpperCase()} face… ${tr.left}` : `📸 HOLD IT! ${tr.left}s`;
+  if (s && s.trained) taught = s.trained;
+  for (const id in els) if (els[id].teach) {
+    const mine = taught.includes(id);
+    els[id].teach.classList.toggle("mine", mine);
+    els[id].teach.textContent = mine ? "✓ Mine" : "Teach";
+  }
+  $("teachNeutral").textContent = taught.includes("neutral") ? "😐 Re-teach neutral face" : "😐 Teach my neutral face first";
+  $("basics").textContent = s ? `blink: ${s.eyes.closed ? "closed" : "open"} · gaze ${s.eyes.gazeX}, ${s.eyes.gazeY} · mic ${s.mic.ok ? s.mic.level : "n/a"} · depth ${s.depth}` : "";
+  for (const [id, , , , fn] of ITEMS) {
+    const e = els[id]; if (!e) continue;
+    let v = 0;
+    if (s) {
+      if (fn) v = fn(s);
+      else if (GESTURES.has(id)) v = (s.hands.presetL === id || s.hands.presetR === id) ? 1 : (s.hands.L === id || s.hands.R === id) ? 0.6 : 0;
+      else v = (s.meters && s.meters[id]) || 0;
+    }
+    e.best = Math.max(e.best, Math.min(1, v));
+    e.fill.style.width = Math.min(100, v * 100) + "%";
+    e.bar.classList.toggle("full", v >= 1);
+    e.val.textContent = s ? `${Math.round(Math.min(v, 1.5) * 100)}% · best ${Math.round(e.best * 100)}%` : "";
+    e.row.classList.toggle("active", !!s && (s.expr === id || (GESTURES.has(id) && (s.hands.presetL === id || s.hands.presetR === id))));
+  }
+  report();
+}
+
+$("recal").onclick = () => fetch(SERVER + "/cmd?c=calibrate").catch(() => {});
+$("teachNeutral").onclick = () => fetch(SERVER + "/cmd?c=train:neutral").catch(() => {});
+// ---- person profiles (shared with Slime Studio)
+let CFG = {};
+const post = (obj) => fetch(SERVER + "/config", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(obj) })
+  .then((r) => r.json()).then((c) => { CFG = c; paintProfiles(); }).catch(() => {});
+function paintProfiles() {
+  const active = CFG.activeProfile || "Default";
+  const names = [...new Set([active, ...Object.keys(CFG.faceProfiles || {}).filter((n) => CFG.faceProfiles[n] !== null)])];
+  const sel = $("profile");
+  if (document.activeElement !== sel) sel.innerHTML = names.map((n) => `<option ${n === active ? "selected" : ""}>${n.replace(/[<>&"]/g, "")}</option>`).join("");
+}
+async function useProfile(name) { await post({ trained: null }); await post({ activeProfile: name, trained: (CFG.faceProfiles || {})[name] || null }); }
+$("profile").onchange = (e) => useProfile(e.target.value);
+$("newProfile").onclick = async () => {
+  const name = (prompt("Name for the new person:") || "").trim().slice(0, 30);
+  if (!name) return;
+  if ((CFG.faceProfiles || {})[name]) return useProfile(name);
+  await post({ trained: null }); await post({ activeProfile: name, faceProfiles: { [name]: {} } });
+};
+setInterval(() => fetch(SERVER + "/config").then((r) => r.json()).then((c) => { CFG = c; paintProfiles(); }).catch(() => {}), 1500);
+$("forget").onclick = async () => {
+  const name = CFG.activeProfile || "Default";
+  if (!confirm(`Forget all of ${name}'s taught faces?`)) return;
+  await post({ trained: null, faceProfiles: { [name]: null } }); await post({ faceProfiles: { [name]: {} } });
+};
+$("copy").onclick = async () => { report(); try { await navigator.clipboard.writeText($("report").value); $("copy").textContent = "✅ Copied"; } catch { $("report").select(); } setTimeout(() => $("copy").textContent = "📋 Copy report", 1500); };
+$("reset").onclick = () => { marks = {}; for (const id in els) els[id].best = 0; try { localStorage.removeItem("slimeLabMarks"); } catch {} paintMarks(); };
+navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } }).then((st) => { $("me").srcObject = st; })
+  .catch(() => { $("me").replaceWith(Object.assign(document.createElement("p"), { className: "note", textContent: "Camera preview unavailable (another app may be using it)." })); });
+build();
+setInterval(poll, 200);
+</script>
+</body>
+</html>

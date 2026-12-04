@@ -1,0 +1,24 @@
+{
+ "butterflies": [
+  {
+   "f": "butterfly_1.png",
+   "w": 460,
+   "h": 337
+  },
+  {
+   "f": "butterfly_2.png",
+   "w": 461,
+   "h": 336
+  },
+  {
+   "f": "butterfly_4.png",
+   "w": 459,
+   "h": 333
+  },
+  {
+   "f": "butterfly_5.png",
+   "w": 459,
+   "h": 333
+  }
+ ]
+}
