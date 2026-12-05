@@ -13,26 +13,19 @@ import time
 from pathlib import Path
 
 REPLAY_SECONDS = 180
-REPLAY_MB = 1024           # RAM cap for the buffer; 3 min of an 8-15 Mb/s recording fits easily
 CHAT_WINDOW_S = REPLAY_SECONDS
 DEFAULT_LOG = Path(__file__).resolve().parents[2] / "studio" / "media" / "clips" / "markers.jsonl"
 _write_lock = threading.Lock()
 
 
 def ensure_buffer(c) -> bool:
-    """Start the replay buffer with a 3-minute window if it is off. True if it was started."""
+    """Start the replay buffer if it is off. True if it was started.
+
+    Never writes OBS settings: the owner sets the length (3 min) in OBS once, and touching the
+    profile from here is not worth the risk of disturbing their OBS setup.
+    """
     if c.get_replay_buffer_status().output_active:
         return False
-    adv = c.get_profile_parameter("Output", "Mode").parameter_value == "Advanced"
-    sec = "AdvOut" if adv else "SimpleOutput"
-    c.set_profile_parameter(sec, "RecRB", "true")
-    c.set_profile_parameter(sec, "RecRBTime", str(REPLAY_SECONDS))
-    try:
-        size = int(c.get_profile_parameter(sec, "RecRBSize").parameter_value or 0)
-    except (TypeError, ValueError):
-        size = 0
-    if size < REPLAY_MB:
-        c.set_profile_parameter(sec, "RecRBSize", str(REPLAY_MB))
     c.start_replay_buffer()
     return True
 

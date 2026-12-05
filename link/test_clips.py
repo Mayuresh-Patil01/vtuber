@@ -72,7 +72,7 @@ def test_buffer_off_starts_it_and_still_logs(tmp_path):
     rec = clips.clip(obs, log, video=None, chat=[], now=T, sleep=lambda s: None)
     assert obs.calls == ["start"] and rec["replay_file"] is None
     assert "started" in rec["replay_error"]
-    assert obs.params[("SimpleOutput", "RecRBTime")] == "180"
+    assert obs.params == {}            # never writes OBS settings
     assert log.exists()
 
 
@@ -89,12 +89,10 @@ def test_obs_down_still_logs_wall_clock(tmp_path):
     assert rec["stream_time"] is None and "OBS" in rec["replay_error"] and log.exists()
 
 
-def test_ensure_buffer_sets_three_minutes_advanced_mode():
+def test_ensure_buffer_only_starts_it_never_changes_settings():
     obs = FakeObs(buffer_on=False, mode="Advanced")
     assert clips.ensure_buffer(obs) is True
-    assert obs.params[("AdvOut", "RecRBTime")] == "180"
-    assert int(obs.params[("AdvOut", "RecRBSize")]) >= 1024
-    assert obs.calls == ["start"]
+    assert obs.params == {} and obs.calls == ["start"]
 
 
 def test_ensure_buffer_leaves_running_buffer_alone():
