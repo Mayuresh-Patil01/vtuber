@@ -2,7 +2,7 @@
 
 - YouTube chat  -> phone, and "!commands" -> slime
 - YouTube title + tags of the live stream -> Kick (while you are live, whenever you change them)
-- OBS program preview + six slime buttons -> phone, over the USB cable only
+- OBS program preview + slime buttons + ✂️ Clip (OBS replay buffer + clip log) -> phone, over the USB cable only
 
 http://localhost:8790  status page on this PC (also where Kick sends its sign-in back)
 http://127.0.0.1:8791  phone API; `adb reverse` makes it reachable from the phone's own localhost. Needs the access key.
@@ -29,6 +29,7 @@ from flask import Flask, Response, abort, jsonify, redirect, request
 from werkzeug.serving import make_server
 
 import bot
+import clips
 import kick_client
 import obs_client
 import store
@@ -99,6 +100,7 @@ _lock = threading.Lock()
 _messages = collections.deque(maxlen=150)
 _seq = 0
 BOOT = int(time.time())               # tells the phone when this program was restarted
+live_video = {}                       # the YouTube live stream (id, start time), kept after it ends for clip marks
 status = {"youtube": "starting", "kick": "waiting for you to go live", "bot": "waiting for you to go live"}
 
 
@@ -108,7 +110,7 @@ def add(kind, user, text):
     if text:
         with _lock:
             _seq += 1
-            _messages.append({"id": _seq, "p": kind, "u": user or "?", "t": text[:500]})
+            _messages.append({"id": _seq, "p": kind, "u": user or "?", "t": text[:500], "at": time.time()})
 
 
 _outbox = collections.deque(maxlen=60)
@@ -245,6 +247,7 @@ def youtube_loop():
                 time.sleep(45)
                 continue
             vid, snip = live[0]["id"], live[0]["snippet"]
+            live_video.update(id=vid, started=snip.get("actualStartTime"))
             chat_id = snip.get("liveChatId")
             status.update(youtube="live", bot="working")
             add("sys", "YouTube", "Chat connected")
@@ -342,6 +345,37 @@ def phone_press():
     else:
         press(what)
     return jsonify(ok=True, slime=slime_state())
+
+
+def clip_log():
+    return store.load().get("link", {}).get("clip_log") or clips.DEFAULT_LOG
+
+
+@phone.post("/clip")
+def phone_clip():
+    """✂️ Save OBS's last 3 minutes and log the moment (stream time, video, chat). Always logs."""
+    with _lock:
+        chat = list(_messages)
+    log, video = clip_log(), dict(live_video) or None
+    try:
+        rec = obs_client._call(store.load()["obs"], lambda c: clips.clip(c, log, video, chat))
+    except Exception:
+        rec = clips.clip(None, log, video, chat)
+    add("sys", "Clip", f"✂️ Clip #{rec['n']} " + ("saved" if rec["replay_file"] else "timestamp kept")
+        + (f" at {rec['stream_time']}" if rec["stream_time"] else ""))
+    return jsonify(ok=True, n=rec["n"], saved=bool(rec["replay_file"]), stream_time=rec["stream_time"],
+                   error=rec["replay_error"])
+
+
+def replay_loop():
+    """While you are live, keep OBS's replay buffer running (3-minute window) so ✂️ Clip has something to save."""
+    while True:
+        try:
+            obs_client._call(store.load()["obs"],
+                             lambda c: c.get_stream_status().output_active and clips.ensure_buffer(c))
+        except Exception:
+            pass
+        time.sleep(15)
 
 
 class Grabber:
@@ -585,7 +619,7 @@ def main():
         print(f"Port {PORT} or {PHONE_PORT} is in use: Slime Link (or the old Stream Prep) is already running.")
         return 3
     threading.Thread(target=a.serve_forever, daemon=True).start()
-    for fn in (youtube_loop, reverse_loop, outbox_loop, repair_phone_page):
+    for fn in (youtube_loop, reverse_loop, outbox_loop, repair_phone_page, replay_loop):
         threading.Thread(target=fn, daemon=True).start()
     print(f"Slime Link is running: http://localhost:{PORT}")
     if "--open" in sys.argv:
