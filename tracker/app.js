@@ -1,6 +1,6 @@
 // Purple Slime face tracker  (v5)
 import { EYES, EYES_DARK, MASKS, HATS, SIDE, HORNS, HEADSETS, WINGS, halo, HELD, hairShapes, wigShapes, DEFS, yt, shade, EYE_STYLES } from "./accessories.js";
-import { PAINTED, onPaintReady, hairPic, haloPic, bodyPic, hatParts, COVER, eyeShapes, EYE_FX, heartEye, THROW_PICS, SPLAT_PIC, HAND_PICS } from "./painted.js";
+import { PAINTED, onPaintReady, hairPic, haloPic, bodyPic, hatParts, COVER, eyeShapes, EYE_FX, heartEye, THROW_PICS, splatPic, HAND_PICS, setToonArt } from "./painted.js";
 import { initScene, setScene, sceneCmd, updateScene, sceneInfo } from "./scene.js";
 // Webcam -> MediaPipe Face + Hand Landmarkers -> animates the slime from ../slime_output/layers.json
 // URL options:  ?demo  (fake face + hands, no camera)   ?debug  (show values + camera)
@@ -158,6 +158,10 @@ async function loadArt() {
   // bigger, darker jelly core (less light rim) for a deeper slime look
   SHAPES.core = samplePath(L.jelly_core.querySelector("path").getAttribute("d"), 64).map(([x, y]) => [x * 1.07, -40 + (y + 40) * 1.22]);
   SHAPES.dome = SHAPES.body; SHAPES.domeCore = SHAPES.core;
+  // toon body: the classic slime-drop outline (measured: 1.45x wider than tall, widest at 35% of the height,
+  // rounded underside, soft narrowing top) - 84 points around the outline, starting at the bottom left
+  SHAPES.drop = [[-27.0, 4.0], [-20.2, 4.0], [-13.3, 4.0], [-6.5, 4.0], [0.4, 4.0], [7.2, 4.0], [14.1, 4.0], [21.0, 4.0], [27.8, 3.9], [34.6, 2.9], [41.4, 2.0], [48.2, 1.1], [54.9, -0.1], [61.6, -1.7], [68.2, -3.7], [74.6, -6.1], [80.8, -8.9], [86.9, -12.1], [92.6, -15.9], [97.3, -20.8], [101.2, -26.4], [103.8, -32.7], [105.3, -39.4], [106.0, -46.3], [105.7, -53.1], [104.8, -59.9], [103.4, -66.6], [101.2, -73.1], [98.6, -79.4], [95.2, -85.4], [91.5, -91.2], [87.7, -96.9], [83.7, -102.4], [79.3, -107.7], [74.6, -112.7], [69.6, -117.3], [64.2, -121.6], [58.6, -125.5], [52.6, -128.9], [46.4, -131.7], [39.9, -133.9], [33.3, -135.7], [26.6, -137.4], [19.9, -138.7], [13.2, -139.9], [6.4, -141.0], [-0.4, -141.9], [-7.1, -140.8], [-13.9, -139.8], [-20.7, -138.6], [-27.4, -137.2], [-34.0, -135.5], [-40.6, -133.6], [-47.1, -131.4], [-53.3, -128.5], [-59.2, -125.1], [-64.8, -121.1], [-70.1, -116.8], [-75.1, -112.1], [-79.8, -107.1], [-84.2, -101.8], [-88.2, -96.2], [-91.9, -90.5], [-95.6, -84.7], [-98.9, -78.7], [-101.5, -72.4], [-103.6, -65.9], [-104.9, -59.1], [-105.7, -52.3], [-106.0, -45.5], [-105.1, -38.7], [-103.6, -32.0], [-100.8, -25.8], [-96.8, -20.2], [-92.0, -15.4], [-86.2, -11.7], [-80.1, -8.6], [-73.9, -5.8], [-67.4, -3.4], [-60.8, -1.5], [-54.2, 0.1], [-47.4, 1.2], [-40.6, 2.1], [-33.8, 3.0]];
+  SHAPES.dropCore = SHAPES.domeCore;
   SHAPES.ball = Array.from({ length: 84 }, (_, i) => { const a = i / 84 * Math.PI * 2; return [Math.sin(a) * 84, Math.min(4, -68 - Math.cos(a) * 75)]; });
   SHAPES.ballCore = SHAPES.core.map(([x, y]) => [x * 0.8, -66 + (y + 50) * 1.05]);
   SHAPES.melt = samplePath(L.melt_outer.querySelector("path").getAttribute("d"), 84);
@@ -436,11 +440,30 @@ function placeInnerLayers() {
     for (const n of ["shine_side", "shine_dot"]) if (L[n]) L[n].style.display = "none";
     G.LAVA.style.opacity = S.element === "void" ? 1 : 0.4;
   }
+  const toon = S.toon && S.element !== "void";
+  if (!G.TOON) {
+    G.TOON = svgEl("g", { "clip-path": "url(#slimeClip)" });
+    G.TOON_SHADE = svgEl("path", {}); G.TOON_LIT = svgEl("path", {});
+    G.TOON.append(G.TOON_SHADE, G.TOON_LIT);
+  }
+  g.insertBefore(G.TOON, G.LAVA);
+  vis(G.TOON, toon);
+  if (L.jelly_core) vis(L.jelly_core, !toon);
+  const base = (PAL[S.element] || PAL.purple)[0];
+  G.TOON_SHADE.setAttribute("fill", shade(base, 0.74)); G.TOON_LIT.setAttribute("fill", base);
+  if (G.PBODY) vis(G.PBODY, !toon);
+  if (toon) G.LAVA.style.opacity = 0;
+  for (const n of ["rim_light", "shine_side", "shine_dot"]) if (L[n] && toon) L[n].style.display = "none";
+  if (L.shine_big) L.shine_big.style.display = PAINTED && !toon ? "none" : "";
+  const ol = L.outline && L.outline.querySelector("path");
+  if (ol) ol.setAttribute("stroke-width", toon ? "8" : ol.dataset.w || (ol.dataset.w = ol.getAttribute("stroke-width")));
+  for (const side of ["L", "R"]) { const e = TENT[side] && TENT[side].el; if (e && e.edge) e.edge.setAttribute("stroke-width", toon ? "6" : "3.5"); }
 }
 
 function setBaseColor(hex) {
   if (!/^#[0-9a-fA-F]{6}$/.test(hex || "")) return;
-  PAL.purple = [shade(hex, 1.55), shade(hex, 0.48), hex];       // light shell, outline, core
+  PAL.purple = S.toon ? [hex, "#120b14", shade(hex, 0.8)]          // toon: flat colour, ink outline, one shadow tone
+    : [shade(hex, 1.55), shade(hex, 0.48), hex];                // light shell, outline, core
   EL.purple.blob = shade(hex, 0.8);
   const n = parseInt(hex.slice(1), 16), lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
   EL.purple.light = lum < 0.22;                                // very dark slime -> light face lines
@@ -455,7 +478,7 @@ function setBodyLook(el) {
   }
   if (el !== "void") {
     L.jelly_outer.querySelector("path").setAttribute("fill", pal[0]);
-    L.jelly_outer.querySelector("path").setAttribute("fill-opacity", meta.op);
+    L.jelly_outer.querySelector("path").setAttribute("fill-opacity", S.toon ? 1 : meta.op);
     L.outline.querySelector("path").setAttribute("stroke", pal[1]);
     L.jelly_core.querySelector("path").setAttribute("fill", pal[2]);
     L.rim_light.style.opacity = el === "earth" || el === "demonic" ? 0.25 : 1;
@@ -767,10 +790,17 @@ function applyConfig(c) {
           gestureList: { ...CFG.gestureList, ...(c.gestureList || {}) } };
   const es = CFG.acc.eyeStyle || "round";
   if (es !== S.eyeStyle || (CFG.acc.eyeColor || "") !== (S.eyeColor || "")) { S.eyeColor = CFG.acc.eyeColor; S.eyeStyle = es; setEyeShapes(es); setEyeStyle(S.element); }
+  const toonNow = CFG.style === "toon", styleChanged = toonNow !== !!S.toon;
+  if (styleChanged) {                        // the Toon body wears its own toon versions of every piece
+    S.toon = toonNow; S.baseColor = null; setToonArt(toonNow); hairKey = "";
+    if (PAINTED) for (const [side, x] of [["L", -32], ["R", 32]]) L[`eye_${side}_heart`].innerHTML = heartEye(x, -54);
+    if (S.eyeStyle) setEyeShapes(S.eyeStyle);
+  }
   const baseChanged = (CFG.baseColor || "") !== (S.baseColor || "");
   if (baseChanged) { S.baseColor = CFG.baseColor; setBaseColor(CFG.baseColor); }
-  if (CFG.element !== S.element || !S.looked || baseChanged) { S.element = CFG.element; S.looked = true; setBodyLook(S.element); P.vs -= 1.2; }
-  const shape = CFG.shape === "ball" ? "ball" : "dome";
+  if (!CFG.baseColor && styleChanged) setBaseColor("#A47BE3");
+  if (CFG.element !== S.element || !S.looked || baseChanged || styleChanged) { S.element = CFG.element; S.looked = true; setBodyLook(S.element); P.vs -= 1.2; }
+  const shape = CFG.style === "toon" ? "drop" : CFG.shape === "ball" ? "ball" : "dome";
   if (S.shape !== shape && SHAPES.ball) { S.shape = shape; SHAPES.body = SHAPES[shape]; SHAPES.core = SHAPES[shape + "Core"]; bodyTex = ""; P.vs -= 1.6; }
   S.headset = CFG.headset; S.keyboard = CFG.keyboard; S.hands = CFG.hands; S.gestures = CFG.gestures;
   S.depth = CFG.depth; S.autoExpr = CFG.autoExpr; S.micSens = 1 / (CFG.micSens || 1);
@@ -1327,6 +1357,7 @@ function postState(t) {
     eyes: { closed: eyesClosed, gazeX: +F.gazeX.toFixed(2), gazeY: +F.gazeY.toFixed(2) },
     mic: { ok: micOK, level: +(level * 1000).toFixed(1), talk: +micEnv.toFixed(2) }, depth: +SPR.z.x.toFixed(2),
     mouth: +lastMouth.toFixed(2), training: trainingState(t),
+    cmdlog: CMDLOG, page: SCENE_MODE ? "room" : "slime",
     trained: CFG.trained ? Object.keys(CFG.trained).filter((n) => CFG.trained[n]) : [],
   };
   fetch("/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => {});
@@ -1645,7 +1676,7 @@ function frame(now) {
   const fx = spring(SPR.fx, clamp(F.yaw * 60, -30, 30), 160, damp(12), dt);
   const fy = spring(SPR.fy, clamp(F.pitch * 140, -28, 28), 160, damp(11), dt);          // nodding: much stronger now
   const rollT = clamp(F.roll * 57.3 * 0.95, -28, 28) + (ex.tilt || 0);
-  const roll = spring(SPR.roll, rollT * (ball ? 1.15 : 1), 110, damp(9), dt) + (ex.wobble ? Math.sin(t * 6) * 9 : 0) + animContrib(t).roll;
+  const roll = spring(SPR.roll, rollT * (ball ? 1.15 : S.toon ? 0.45 : 1), 110, damp(9), dt) + (ex.wobble ? Math.sin(t * 6) * 9 : 0) + animContrib(t).roll;
   const turn = fx / 30;
   const targetX = clamp(F.x * 45 + F.yaw * 26, -55, 55) + (ex.rumble ? Math.sin(t * 40) * 1.6 * ex.rumble : 0)
                 + (ex.jitter ? Math.sin(t * 27) * 1.2 : 0);
@@ -1654,7 +1685,7 @@ function frame(now) {
   const accel = (P.vx - prevVx) / Math.max(dt, 1e-3);
   prevVx = P.vx;
   P.vs += (-P.sq * (ball ? 165 : 190) - P.vs * damp(4.5)) * dt - Math.min(2, Math.abs(accel) * 0.00018 * loose) - Math.abs(SPR.fy.v) * 0.0006 * loose * Math.min(1.5, dt * 60);
-  spring(WOB, clamp(-P.vx * 0.055 - SPR.roll.v * 0.03, -10, 10) * loose, 150, damp(6), dt);                  // the body shears and swings back
+  spring(WOB, clamp(-P.vx * 0.055 - SPR.roll.v * 0.03, -10, 10) * loose * (S.toon ? 0.3 : 1), 150, damp(6), dt);                  // the body shears and swings back
   P.sq += P.vs * dt;
   P.inflate += ((ex.inflate || 0) - P.inflate) * Math.min(1, dt * 8);
   const breathe = Math.sin(t * 2.2) * 0.014 + Math.sin(t * 0.9) * 0.007;
@@ -1662,21 +1693,22 @@ function frame(now) {
   const idleSq = IDLE && IDLE.name === "stretch" ? 0.17 * Math.sin(Math.PI * idleA) : 0;
   const anim = animContrib(t);
   const squash = clamp(breathe + P.sq + bounce + idleSq + anim.sq + (ex.stretch || 0) - (ex.droop || 0) - fy * 0.0045 +
-                       (talking ? Math.sin(t * 18) * 0.014 * (0.5 + loose * 0.5) * mouth : 0), ball ? -0.34 : -0.26, ball ? 0.34 : 0.26);
+                       (talking ? Math.sin(t * 18) * 0.014 * (0.5 + loose * 0.5) * mouth : 0), ball ? -0.34 : -0.26, ball ? 0.34 : 0.26) * (S.toon ? 0.5 : 1);
   const grow = (1 + P.inflate) * (ex.small || 1);
   const sy = (1 + squash) * grow, sx = (1 - squash * 0.8) * grow * (1 + anim.sx);
   const hopY = bounce * -60 + fy * 0.25 + anim.hop
     + (IDLE && IDLE.name === "bounce" ? -Math.abs(Math.sin(idleA * Math.PI * 2)) * 12 : 0);
   const bodyT = `translate(${f2(P.bx)} ${f2(hopY)}) rotate(${f2(roll)}) skewX(${f2(-turn * 3 + WOB.x)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)})`;
 
+  const rig = S.toon ? 0.3 : 1;                 // toon = firm jelly: the outline keeps its shape
   const D = {
     t,
-    amp: ball ? 0.5 + Math.min(1.6, Math.abs(P.vx) * 0.012) * loose : 1.5 + Math.min(3.2, (Math.abs(P.vx) + Math.abs(SPR.fx.v) * 0.25 + Math.abs(SPR.fy.v) * 0.25) * 0.025),
-    vib: clamp(Math.abs(P.vs) * 2.2, 0, 3.5) * (0.4 + 0.6 * J),
-    drag: clamp(-P.vx * 0.16 - SPR.fx.v * 0.04, -30, 30),
-    spread: clamp(-P.sq * 0.6, -0.1, 0.15),
-    lean: turn * 6,
-    sag: clamp(SPR.fy.v * 0.05, -7, 7),
+    amp: (ball ? 0.5 + Math.min(1.6, Math.abs(P.vx) * 0.012) * loose : 1.5 + Math.min(3.2, (Math.abs(P.vx) + Math.abs(SPR.fx.v) * 0.25 + Math.abs(SPR.fy.v) * 0.25) * 0.025)) * (S.toon ? 0.15 : 1),
+    vib: clamp(Math.abs(P.vs) * 2.2, 0, 3.5) * (0.4 + 0.6 * J) * rig,
+    drag: clamp(-P.vx * 0.16 - SPR.fx.v * 0.04, -30, 30) * rig,
+    spread: clamp(-P.sq * 0.6, -0.1, 0.15) * rig,
+    lean: turn * 6 * rig,
+    sag: clamp(SPR.fy.v * 0.05, -7, 7) * rig,
     dents: animDents(t),
   };
 
@@ -1713,6 +1745,13 @@ function frame(now) {
       const M = measure(bodyPts), k = Math.min(1, dt * 30);
       FIT.dx += (M.cx - FIT.dx) * k; FIT.dy += (M.top - REST.dome.top - FIT.dy) * k;
       FIT.k += (clamp(M.w / REST.dome.w, 0.7, 1.15) - FIT.k) * k; FIT.kw += (clamp(M.w2 / REST.dome.w2, 0.7, 1.15) - FIT.kw) * k;
+    }
+    if (G.TOON && S.toon && S.element !== "void") {     // lit from the front, upper left: shadow hugs the lower right edge
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const [x, y] of bodyPts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, k = 0.93;
+      G.TOON_SHADE.setAttribute("d", dOuter); G.TOON_LIT.setAttribute("d", dOuter);
+      tf(G.TOON_LIT, `translate(${f2(cx - 7)} ${f2(cy - 8)}) scale(${k}) translate(${f2(-cx)} ${f2(-cy)})`);
     }
     if (G.PBODY && S.element !== "void") {
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
@@ -1978,7 +2017,8 @@ const THROW_ART = {
 const THROW_REACT = { tomato: ["shocked", 1.3], heart: ["love", 2.2], star: ["starstruck", 2.2], bonk: ["dizzy", 2.4] };
 let throws = [];
 function throwItem(kind) {
-  if (paused()) return;
+  if (paused() || S.melt) { logCmd("throw:" + kind, paused() ? "skipped: page paused" : "skipped: melted"); return; }
+  logCmd("throw:" + kind, "played");
   if (!THROW_ART[kind] || S.melt) return;
   const g = svgEl("g");
   g.innerHTML = PAINTED ? THROW_PICS[kind] : THROW_ART[kind];
@@ -2013,7 +2053,7 @@ function updateThrows(t) {
         const sp = svgEl("g");
         sp.innerHTML = `<path d="M -14 -4 Q -18 -14 -6 -15 Q 0 -22 8 -14 Q 18 -14 14 -3 Q 20 6 8 8 Q 6 16 0 9 Q -8 16 -9 7 Q -20 6 -14 -4 Z" fill="#E8414F" stroke="#9A1B2A" stroke-width="1.6" opacity="0.92"/>
           <circle cx="-4" cy="-6" r="2.4" fill="#FFB3B3" opacity="0.8"/><circle cx="20" cy="10" r="2.2" fill="#E8414F"/><circle cx="-19" cy="12" r="1.8" fill="#E8414F"/>`;
-        if (PAINTED) sp.innerHTML = SPLAT_PIC;
+        if (PAINTED) sp.innerHTML = splatPic();
         G.SPLAT.appendChild(sp);
         th.splat = { g: sp, t0: t, x: th.to[0], y: th.to[1] };
       }
@@ -2093,9 +2133,16 @@ const HAMMER = `<line x1="0" y1="0" x2="-128" y2="0" stroke="${SKIN_LN}" stroke-
 const DUR = { pat: 2.4, squish: 2.0, stretch: 1.1, boop: 1.3, spin: 1.0, jump: 0.8, bonk: 1.4 };
 
 // OBS pauses a browser source that is not on screen: drop commands then, so they don't all play later
-const paused = () => performance.now() - lastT > 400 || document.visibilityState === "hidden";
+const paused = () => performance.now() - lastT > 1500 || document.visibilityState === "hidden";
+// what this page did with the last commands (shown at /cmdlog): helps when a command seems to do nothing in OBS
+const CMDLOG = [];
+function logCmd(cmd, how) {
+  CMDLOG.push({ at: Date.now(), cmd, how, gap: Math.round(performance.now() - lastT), vis: document.visibilityState, room: !!SCENE_MODE });
+  if (CMDLOG.length > 12) CMDLOG.shift();
+}
 function interact(kind) {
-  if (paused()) return;
+  if (paused() || S.melt) { logCmd("act2:" + kind, paused() ? "skipped: page paused" : "skipped: melted"); return; }
+  logCmd("act2:" + kind, "played");
   const t = lastT / 1000;
   if (S.melt || !DUR[kind]) return;
   const a = { kind, t0: t, dur: DUR[kind], n: 0, el: null };

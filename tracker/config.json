@@ -1,6 +1,6 @@
 {
   "element": "purple",
-  "baseColor": "#A47BE3",
+  "baseColor": "#B5E61D",
   "mouthGain": 1,
   "afkSleep": true,
   "activeProfile": "Default",
@@ -512,7 +512,7 @@
       "scene": true
     }
   },
-  "scene": "library",
+  "scene": "field",
   "sceneTime": "auto",
   "headset": true,
   "catEars": false,
@@ -545,7 +545,7 @@
     "hairColor": "#3A2160",
     "held": null,
     "heldPlace": "hand",
-    "eyeColor": "#6200ff"
+    "eyeColor": "#1F2A5C"
   },
   "autoEmotes": {
     "happy": true,
@@ -1100,5 +1100,12 @@
     "tongue"
   ],
   "shape": "dome",
-  "jiggle": 0.9
+  "jiggle": 0.9,
+  "style": "toon",
+  "bodyColors": {
+    "jelly": {
+      "baseColor": "#A47BE3",
+      "eyeColor": "#6200ff"
+    }
+  }
 }

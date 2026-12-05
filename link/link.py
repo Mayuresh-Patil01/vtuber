@@ -328,7 +328,7 @@ def phone_state():
 
 @phone.get("/menu")
 def phone_menu():
-    return jsonify([a for a in actions() if a["group"] in ("Looks", "Rooms", "Room things", "Play")])
+    return jsonify([a for a in actions() if a["group"] in ("Body", "Looks", "Rooms", "Room things", "Play")])
 
 
 @phone.post("/press")

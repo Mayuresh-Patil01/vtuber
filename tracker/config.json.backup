@@ -533,7 +533,7 @@
     "mouthStyle": "hole",
     "eyeStyle": "round",
     "hat": null,
-    "hatColor": "#1d1430",
+    "hatColor": "#14101f",
     "side": null,
     "horns": null,
     "halo": null,
@@ -542,9 +542,9 @@
     "wings": null,
     "hair": null,
     "hairSlimy": false,
-    "hairColor": "#1d1430",
+    "hairColor": "#3A2160",
     "held": null,
-    "heldPlace": "desk",
+    "heldPlace": "hand",
     "eyeColor": "#6200ff"
   },
   "autoEmotes": {

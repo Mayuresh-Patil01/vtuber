@@ -239,6 +239,7 @@ export const HATS = {
 
 // ------------------------------------------------------------------ side pieces (combine with a hat)
 export const SIDE = {
+  star: () => `<g transform="translate(-70 -108) rotate(-16)"><path d="M 0 -21 Q 2 -19 6.5 -7.5 Q 19 -7.5 20.5 -6.5 Q 20 -4.5 10.5 3 Q 14.5 16 13 17.5 Q 11 18 0 10.5 Q -11 18 -13 17.5 Q -14.5 16 -10.5 3 Q -20 -4.5 -20.5 -6.5 Q -19 -7.5 -6.5 -7.5 Q -2 -19 0 -21 Z" fill="#FF8A1F" stroke="#120b14" stroke-width="3.6" stroke-linejoin="round"/><path d="M -3 -9 Q -6 -2 -9 -1" fill="none" stroke="#FFD08A" stroke-width="2.4" stroke-linecap="round"/></g>`,
   crown: () => `<g transform="translate(62 -112) rotate(24) scale(0.5) translate(0 118)">${HATS.crown().replace(/crownG/g, "crownS")}</g>`,
   bow: () => `<defs>${lg("bowG", [[0, "#FFB3CF"], [1, "#E0567A"]])}</defs>
     <g transform="translate(66 -112) rotate(18)">

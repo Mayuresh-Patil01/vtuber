@@ -2,24 +2,36 @@
 // Grey pictures are recolored with the colour you pick in the Studio. Add ?drawn to the page address for the old drawn art.
 import { EYE_STYLES, HATS, SIDE, HORNS, EYES, MASKS, HEADSETS, WINGS, HELD, shade } from "./accessories.js";
 
-const DIR = "/tracker/items/";
+const DIR = "/tracker/items/", TOON_DIR = "/tracker/items_toon/";
+// the Toon body wears its own versions of every piece (items_toon/, made by toonify.py): flat colours, thick ink outline.
+// Those pictures are a bit bigger (the outline), pad.json says how much, so the box grows to keep the piece in place.
+const PAD = await fetch(TOON_DIR + "pad.json").then((r) => r.json()).catch(() => ({}));
+let TOON = false;
+export const setToonArt = (v) => { TOON = !!v; };
+const src = (name) => (TOON && PAD[name] ? TOON_DIR : DIR) + name + ".png";
+const grow = (name, [x, y, w, h]) => {
+  const p = TOON && PAD[name];
+  if (!p) return [x, y, w, h];
+  const W = w * (1 + 2 * p[0]), H = h * (1 + 2 * p[1]);           // pad is a share of the original size
+  return [x - (W - w) / 2, y - (H - h) / 2, W, H];
+};
 export const PAINTED = !new URLSearchParams(location.search).has("drawn");
 const imgs = {}, tints = {};
 let ready = () => {};
 export const onPaintReady = (fn) => { ready = fn; };
 
-function load(name) {
-  if (!imgs[name]) imgs[name] = new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = DIR + name + ".png"; });
-  return imgs[name];
+function load(url) {
+  if (!imgs[url]) imgs[url] = new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = url; });
+  return imgs[url];
 }
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 // recolor a grey picture: ramp = colours from black to white. Made once per colour, then reused.
 export function tinted(name, ramp) {
-  const key = name + ramp.join();
+  const url = src(name), key = url + ramp.join();
   if (tints[key]) return tints[key];
   tints[key] = BLANK;
-  load(name).then((im) => {
+  load(url).then((im) => {
     const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
     const x = c.getContext("2d"); x.drawImage(im, 0, 0);
     const d = x.getImageData(0, 0, c.width, c.height), p = d.data, stops = ramp.map(rgb), n = stops.length - 1;
@@ -34,8 +46,8 @@ export function tinted(name, ramp) {
 }
 export const ramp = (c) => ["#120a1c", shade(c, 0.45), shade(c, 0.78), shade(c, 1.06), shade(c, 1.32)];
 const image = (href, [x, y, w, h], extra = "") => `<image href="${href}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none" ${extra}/>`;
-export const pic = (name, box, extra) => image(DIR + name + ".png", box, extra);
-const tpic = (name, c, box) => image(tinted(name, ramp(c)), box);
+export const pic = (name, box, extra) => image(src(name), grow(name, box), extra);
+const tpic = (name, c, box) => image(tinted(name, ramp(c)), grow(name, box));
 
 // where each picture sits: [x, y, width, height] in slime units
 const HAT = { cap: [-100, -178, 204, 106, 1], beanie: [-96, -206, 192, 132, 1], wizard: [-116, -216, 232, 136, 1], tophat: [-80, -212, 160, 114, 1],
@@ -69,7 +81,7 @@ export function hatParts(k, color) {
 export function hairPic(style, slimy, color) {
   const set = slimy ? "jel" : "wig", box = HAIRBOX[set][style];
   if (!PAINTED || !box) return "";
-  const p = image(tinted(`${set}_${style}`, slimy ? color : ramp(color)), box);
+  const p = image(tinted(`${set}_${style}`, slimy ? color : ramp(color)), grow(`${set}_${style}`, box));
   return style === "drips" ? `<g clip-path="url(#slimeClip)"><g class="mv">${p}</g></g>` : p;
 }
 const EYE = { specs: [-58, -78, 116, 48], square: [-62, -76, 124, 44], frameless: [-58, -74, 116, 36], shades: [-68, -80, 136, 52], goggles: [-66, -84, 132, 60], goggles_dark: [-66, -84, 132, 60], visor: [-82, -84, 164, 64] };
@@ -82,15 +94,18 @@ export function haloPic(kind) {
   const k = HALOS.includes(kind) ? kind : "angel", w = 124, h = k === "fire" || k === "ice" ? 92 : 78;
   return pic("halo_" + k, [-w / 2, -176 - h / 2, w, h]);
 }
-export const THROW_PICS = { tomato: pic("tomato", [-12, -12, 24, 24]), heart: pic("heart", [-12, -10, 24, 21]), star: pic("star", [-14, -14, 28, 28]), bonk: pic("hammer", [-12, -14, 24, 42]) };
-export const SPLAT_PIC = pic("splat", [-24, -24, 48, 56]);
-export const HAND_PICS = { pat: pic("hand_pat", [-228, -176, 300, 226]), poke: pic("hand_poke", [0, -23, 250, 94]), squish: pic("hand_squish", [-74, -96, 124, 234]),
-  hammer: `<g transform="rotate(-90)">${pic("hammer", [-52, -182, 104, 186])}</g>` };
+// getters: the picture follows the body (toon or not) at the moment it is used
+export const THROW_PICS = { get tomato() { return pic("tomato", [-12, -12, 24, 24]); }, get heart() { return pic("heart", [-12, -10, 24, 21]); },
+  get star() { return pic("star", [-14, -14, 28, 28]); }, get bonk() { return pic("hammer", [-12, -14, 24, 42]); } };
+export const splatPic = () => pic("splat", [-24, -24, 48, 56]);
+export const HAND_PICS = { get pat() { return pic("hand_pat", [-228, -176, 300, 226]); }, get poke() { return pic("hand_poke", [0, -23, 250, 94]); },
+  get squish() { return pic("hand_squish", [-74, -96, 124, 234]); }, get hammer() { return `<g transform="rotate(-90)">${pic("hammer", [-52, -182, 104, 186])}</g>`; } };
 
 if (PAINTED) {
   for (const k in HAT) { const b = HAT[k].slice(0, 4); HATS[k] = HAT[k][4] ? (c) => tpic("hat_" + k, c || "#5B3596", b) : () => pic("hat_" + k, b); }
   SIDE.crown = () => `<g transform="translate(62 -112) rotate(24)">${pic("hat_crown", [-30, -32, 60, 40])}</g>`;
   SIDE.bow = () => `<g transform="translate(64 -108) rotate(18)">${pic("side_bow", [-33, -28, 66, 66])}</g>`;
+  // star clip stays drawn: a flat orange sticker star suits the toon style
   SIDE.flower = () => `<g transform="translate(-66 -112) rotate(-12)">${pic("side_flower", [-24, -24, 48, 48])}</g>`;
   HORNS.unicorn = () => pic("horn_unicorn", [-14, -202, 28, 90]);
   HORNS.antlers = () => pic("horn_antlers", [-96, -196, 192, 108]);
@@ -119,8 +134,8 @@ export function eyeShapes(style, x, y, color, drawn) {
   if (!PAINTED || drawn) return old;
   const m = (s) => x < 0 ? `<g transform="translate(${2 * x} 0) scale(-1 1)">${s}</g>` : s, hi = { highlight: old.highlight };
   const ir = ["#08040f", shade(color, 0.3), shade(color, 0.58), shade(color, 0.95), shade(color, 1.35)];
-  if (style === "round") return { white: pic("pupil_round_white", [x - 19.5, y - 19.8, 39, 39.6]), iris: image(tinted("pupil_round_iris", ir), [x - 12, y - 9.8, 24, 24]), ...hi };
-  if (style === "anime") return { white: m(pic("pupil_anime_white", [x - 16.5, y - 28, 41, 52])), iris: image(tinted("pupil_anime_iris", ir), [x - 10, y - 12, 20, 30]), ...hi };
+  if (style === "round") return { white: pic("pupil_round_white", [x - 19.5, y - 19.8, 39, 39.6]), iris: image(tinted("pupil_round_iris", ir), grow("pupil_round_iris", [x - 12, y - 9.8, 24, 24])), ...hi };
+  if (style === "anime") return { white: m(pic("pupil_anime_white", [x - 16.5, y - 28, 41, 52])), iris: image(tinted("pupil_anime_iris", ir), grow("pupil_anime_iris", [x - 10, y - 12, 20, 30])), ...hi };
   if (style === "cat") return { white: pic("pupil_round_white", [x - 19.5, y - 19.8, 39, 39.6]), iris: pic("pupil_cat_iris", [x - 13, y - 13, 26, 26]), ...hi };
   if (style === "dot") return { white: "", iris: pic("pupil_dot", [x - 16, y - 20, 32, 41]), highlight: `<ellipse cx="${x - 4}" cy="${y - 7}" rx="3.6" ry="4.6" fill="#fff"/><circle cx="${x + 4.5}" cy="${y + 7}" r="1.7" fill="#fff" opacity="0.8"/>` };
   if (style === "mega") return { white: pic("pupil_mega_white", [x - 22, y - 22, 44, 44]), iris: "", ...hi };

@@ -79,7 +79,8 @@ def merge(dst, src):
 
 
 CONFIG = load_config()
-STATE = {}          # latest live tracking readings posted by the OBS tracker page (for the studio / test lab)
+STATE = {}
+CMDLOGS = {}       # what each OBS slime page did with recent commands (GET /cmdlog)          # latest live tracking readings posted by the OBS tracker page (for the studio / test lab)
 
 
 def save_config():
@@ -116,7 +117,9 @@ def broadcast(cmd):
 
 
 def command(cmd):
-    if cmd.startswith("look:"):
+    if cmd.startswith("body:"):
+        set_body(cmd[5:])
+    elif cmd.startswith("look:"):
         apply_look(cmd[5:])
     elif cmd.startswith("set:"):
         key, _, val = cmd[4:].partition("=")
@@ -150,7 +153,7 @@ def actions():
     out += [{"id": f"set:scene={json.dumps(s)}", "label": l, "emoji": e, "group": "Rooms"} for s, e, l in [
         (None, "🚫", "No room"), ("library", "📚", "Library"), ("dungeon", "🗝️", "Dungeon"), ("hall", "🏰", "Great Hall"), ("field", "🌄", "Field"), ("den", "🎮", "Gamer Den")]]
     out += [{"id": "scene:" + c, "label": c.capitalize(), "emoji": "✨", "group": "Room things"} for c in sorted(ROOM_CMDS.get(CONFIG.get("scene"), ()))]
-    out += [{"id": f"set:shape={json.dumps(s)}", "label": s.capitalize(), "emoji": e, "group": "Body"} for s, e in (("dome", "🍮"), ("ball", "🔮"))]
+    out += [{"id": "body:" + s, "label": s.capitalize(), "emoji": e, "group": "Body"} for s, e in (("jelly", "🫧"), ("ball", "🔮"), ("toon", "✏️"))]
     out += [{"id": "depth", "label": "Zoom on/off", "emoji": "🔍", "group": "Body"}, {"id": "keyboard", "label": "Keyboard on/off", "emoji": "⌨️", "group": "Body"},
             {"id": "exactKeys", "label": "Show exact keys on/off", "emoji": "🔤", "group": "Body"}, {"id": "calibrate", "label": "Recalibrate", "emoji": "🎯", "group": "Body"}]
     try:
@@ -164,7 +167,25 @@ def actions():
 
 
 OUTFIT = ("hat", "side", "horns", "halo", "eyes", "mask", "hair", "held", "wings")
-SETTABLE = {"scene": (None, "library", "dungeon", "hall", "field", "den"), "shape": ("dome", "ball")}
+SETTABLE = {"scene": (None, "library", "dungeon", "hall", "field", "den"), "shape": ("dome", "ball"), "style": ("jelly", "toon")}
+# the three bodies: switching keeps everything you wear; each body remembers its own colours
+BODIES = {"jelly": {"style": "jelly", "shape": "dome"}, "ball": {"style": "jelly", "shape": "ball"}, "toon": {"style": "toon", "shape": "dome"}}
+BODY_COLORS = {"jelly": {"baseColor": "#A47BE3", "eyeColor": None}, "ball": {"baseColor": "#A47BE3", "eyeColor": None},
+               "toon": {"baseColor": "#B5E61D", "eyeColor": "#1F2A5C"}}
+
+
+def current_body():
+    return "toon" if CONFIG.get("style") == "toon" else "ball" if CONFIG.get("shape") == "ball" else "jelly"
+
+
+def set_body(name):
+    if name not in BODIES:
+        return
+    saved = CONFIG.get("bodyColors") or {}
+    saved[current_body()] = {"baseColor": CONFIG.get("baseColor"), "eyeColor": (CONFIG.get("acc") or {}).get("eyeColor")}
+    colors = {**BODY_COLORS[name], **(saved.get(name) or {})}
+    patch_config({**BODIES[name], "bodyColors": saved, "element": "purple" if name == "toon" and CONFIG.get("element") == "void" else CONFIG.get("element"),
+                  "baseColor": colors["baseColor"], "acc": {"eyeColor": colors["eyeColor"]}})
 
 
 def apply_look(name):
@@ -181,7 +202,7 @@ def apply_look(name):
         return
     look = look.get("look", look)
     acc = {**{k: None for k in OUTFIT}, "eyeStyle": "round", **(look.get("acc") or {})}
-    patch_config({**{k: v for k, v in look.items() if k != "acc"}, "acc": acc})
+    patch_config({**{k: v for k, v in look.items() if k not in ("acc", "style", "shape")}, "acc": acc})
 
 
 # ------------------------------------------------------------------ chat commands (Twitch built in, anything else via /chat)
@@ -441,6 +462,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if url.path == "/state":
             try:
                 data = self.body_json()
+                if isinstance(data.get("cmdlog"), list):          # each slime page (room / no room) keeps its own
+                    CMDLOGS[str(data.get("page") or "?")[:10]] = {"at": time.time(), "log": data["cmdlog"][-12:]}
                 STATE.clear()
                 STATE.update(data)
             except ValueError:
@@ -470,6 +493,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_json({"app": "slime", "version": VERSION, "obs": live, "face": live and bool(STATE.get("face")),
                             "mic": live and bool((STATE.get("mic") or {}).get("ok")), "scene": CONFIG.get("scene"),
                             "shape": CONFIG.get("shape") or "dome", "element": CONFIG.get("element")})
+            return
+        if url.path == "/cmdlog":
+            self.send_json({k: {"seconds_ago": round(time.time() - v["at"], 1), "log": v["log"]} for k, v in CMDLOGS.items()})
             return
         if url.path == "/actions":
             self.send_json(actions())

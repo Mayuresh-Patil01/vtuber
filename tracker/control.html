@@ -122,8 +122,8 @@
   <div class="page" data-page="🏠 Home">
     <div class="card"><h2>Hi! Everything ready?</h2><p class="sub">Green means good. If something is red, the hint tells you what to do.</p>
       <div class="checks" id="checks"></div></div>
-    <div class="card"><h2>🟣 Shape &amp; colour</h2><p class="sub">Pick the slime's body, its colour and how much it jiggles.</p>
-      <div class="row"><div class="seg" id="shapeSeg"></div><label class="lab">Slime colour</label><input type="color" id="baseColor2"><div class="row" id="baseSwatches2"></div></div>
+    <div class="card"><h2>🟣 Shape &amp; colour</h2><p class="sub">Pick the body: your hats, hair and the rest stay on. Each body remembers its own colours.</p>
+      <div class="row"><div class="seg" id="bodySeg"></div><label class="lab">Slime colour</label><input type="color" id="baseColor2"><div class="row" id="baseSwatches2"></div></div>
       <div class="row" style="margin-top:10px"><label class="lab">Eye colour</label><input type="color" id="eyeColor"><button class="btn" id="eyeColorAuto">Match slime</button><label class="lab">Jiggle</label><input type="range" id="jiggle" min="0" max="2" step="0.05"><span class="small" id="jiggleVal"></span></div></div>
     <div class="card"><h2>🎥 Movement</h2><p class="sub">Turn the zoom off if you don't want the slime to grow when you lean closer. (Rooms: only the Gamer Den zooms.)</p><div class="row" id="moveToggles"></div></div>
     <div class="card"><h2>Quick looks</h2><p class="sub">One click dresses the slime. More on the Looks tab.</p><div class="grid big" id="quickLooks"></div></div>
@@ -280,7 +280,7 @@ const ACC = {
   horns: [[null, "🚫", "None"], ["unicorn", "🦄", "Unicorn"], ["demon", "😈", "Demon"], ["antlers", "🦌", "Antlers"]],
   halo: [[null, "🚫", "No halo"], ["angel", "😇", "Angel"], ["element", "✨", "Match element"], ["fire", "🔥", "Fire"], ["ice", "❄️", "Ice"],
          ["water", "💧", "Water"], ["plant", "🌿", "Plant"], ["lightning", "⚡", "Lightning"], ["holy", "🌟", "Holy"], ["demonic", "🩸", "Demonic"], ["void", "🌌", "Void"]],
-  side: [[null, "🚫", "None"], ["crown", "👑", "Tiny crown"], ["bow", "🎀", "Bow"], ["flower", "🌸", "Flower"]],
+  side: [[null, "🚫", "None"], ["star", "⭐", "Star clip"], ["crown", "👑", "Tiny crown"], ["bow", "🎀", "Bow"], ["flower", "🌸", "Flower"]],
   held: [[null, "🚫", "None"], ["coffee", "☕", "Coffee"], ["darkcan", "🖤", "Dark can"], ["energy", "⚡", "Energy can"]],
   hair: [[null, "🚫", "None"], ["fluffy", "☁️", "Fluffy"], ["bangs", "💇", "Bangs"], ["spiky", "⚡", "Spiky"], ["twintails", "🎀", "Twin tails"],
          ["ponytail", "🐴", "Ponytail"], ["long", "👩", "Long"], ["bob", "💁", "Bob"], ["catears", "🐱", "Cat ears"], ["drips", "💧", "Drips"], ["ahoge", "〰️", "Ahoge"]],
@@ -382,7 +382,8 @@ function render() {
 
   $("elements").replaceChildren(...ELEMENTS.map(([k, l, c]) => tile(`<span class="sw" style="background:${c}"></span>`, l, CFG.element === k, () => patch({ element: k }))));
   $("baseColor").value = $("baseColor2").value = CFG.baseColor || "#A47BE3";
-  seg($("shapeSeg"), [["dome", "🍮 Dome"], ["ball", "🔮 Ball"]], CFG.shape || "dome", (v) => patch({ shape: v }));
+  // one switch for the body: everything you wear stays on, each body keeps its own colours
+  seg($("bodySeg"), [["jelly", "🫧 Jelly"], ["ball", "🔮 Ball"], ["toon", "✏️ Toon"]], CFG.style === "toon" ? "toon" : CFG.shape === "ball" ? "ball" : "jelly", (v) => cmd("body:" + v).then(() => setTimeout(load, 250)));
   swatches($("baseSwatches2"), ["#A47BE3", "#4F8CF0", "#E8414F", "#FF8A2B", "#F5C518", "#FF7AA8", "#2EC4B6", "#5BBF4A", "#3A3A4A", "#E9E4F2"], (c) => patch({ baseColor: c, element: "purple" }));
   $("eyeColor").value = a.eyeColor || "#7B4FC4"; range("jiggle", "jiggleVal", CFG.jiggle ?? 1, (v) => Math.round(v * 100) + "%");
   swatches($("baseSwatches"), ["#A47BE3", "#4F8CF0", "#E8414F", "#FF8A2B", "#F5C518", "#FF7AA8", "#2EC4B6", "#5BBF4A", "#3A3A4A", "#E9E4F2"], (c) => patch({ baseColor: c, element: "purple" }));
