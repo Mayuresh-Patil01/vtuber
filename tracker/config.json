@@ -1,6 +1,6 @@
 {
   "element": "purple",
-  "baseColor": "#B5E61D",
+  "baseColor": "#A47BE3",
   "mouthGain": 1,
   "afkSleep": true,
   "activeProfile": "Default",
@@ -519,7 +519,7 @@
   "keyboard": true,
   "mouse": true,
   "bongo": true,
-  "exactKeys": true,
+  "exactKeys": false,
   "hands": "on",
   "gestures": true,
   "depth": true,
@@ -544,7 +544,7 @@
     "hairSlimy": false,
     "hairColor": "#3A2160",
     "held": null,
-    "heldPlace": "hand",
+    "heldPlace": "desk",
     "eyeColor": "#1F2A5C"
   },
   "autoEmotes": {
